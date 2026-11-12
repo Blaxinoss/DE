@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Eye, RotateCcw } from "lucide-react";
 import { isReviewReady, nearestReviewDelay } from "@/features/learning/rules";
@@ -49,33 +49,58 @@ const options: {
     style: "border-[#70464d] hover:bg-[var(--danger-soft)]",
   },
 ];
+
+function shuffle<T>(queue: T[]): T[] {
+  const result = [...queue];
+
+  for (let x = 0; x < result.length - 1; x++) {
+    const second = x + Math.floor(Math.random() * (result.length - x));
+
+    [result[x], result[second]] = [result[second], result[x]];
+  }
+
+  return result;
+}
+
 export default function ReviewPage() {
   const { language, words, loading, recordResult } = useVocabulary();
+  const [sessionQueue, setSessionQueue] = useState<any[] | null>(null);
+
   const details = languageDetails[language];
   const now = useCurrentTime();
   const queue = useMemo(
     () => words.filter((word) => isReviewReady(word, now)),
     [words, now],
   );
+
+  useEffect(() => {
+    if (loading || sessionQueue !== null) return;
+
+    setSessionQueue(shuffle(queue));
+  }, [loading, queue, sessionQueue]);
+
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [sessionDone, setSessionDone] = useState(0);
-  const totalTargetQueueWords = sessionDone + queue.length;
+  const totalTargetQueueWords = sessionQueue?.length ?? 0;
   const [busy, setBusy] = useState(false);
-  if (loading) return <LoadingState />;
-  const current = queue[index];
+
+  if (loading || sessionQueue === null) {
+    return <LoadingState />;
+  }
+  const current = sessionQueue[index];
 
   const backIn = current ? null : nearestReviewDelay(words, now);
 
   const grade = async (result: ReviewResult) => {
-    if (!current) return;
+    if (!current || !sessionQueue) return;
     setBusy(true);
     try {
       await recordResult(current.id, result, "review");
       setSessionDone((n) => n + 1);
       setRevealed(false);
-      setIndex(0);
-      if (queue.length === 1) {
+      setIndex((prev) => prev + 1);
+      if (index === sessionQueue.length - 1) {
         toast.success("Review complete", {
           description: "Your progress and next review dates were saved.",
         });
@@ -129,7 +154,9 @@ export default function ReviewPage() {
           <div className="mb-6 h-2 overflow-hidden rounded-full bg-(--line)">
             <div
               className="h-full rounded-full bg-(--blue-strong)"
-              style={{ width: `${((sessionDone + 1) / totalTargetQueueWords) * 100}%` }}
+              style={{
+                width: `${(sessionDone / totalTargetQueueWords) * 100}%`,
+              }}
             />
           </div>
           <article className="surface min-h-107.5 overflow-hidden">
