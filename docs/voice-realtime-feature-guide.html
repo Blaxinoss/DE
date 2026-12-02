@@ -1,0 +1,2585 @@
+<!doctype html>
+<html
+  lang="ar"
+  dir="rtl"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <meta
+      name="description"
+      content="دليل هندسي تفصيلي لبناء ميزة المحادثة الصوتية Realtime في Wortweg باستخدام Next.js وWebRTC وOpenAI وSupabase."
+    />
+    <title>Wortweg — الدليل الهندسي الكامل لميزة المحادثة الصوتية</title>
+    <style>
+      :root {
+        --bg: #07101b;
+        --panel: #0d1826;
+        --panel-2: #122136;
+        --panel-3: #17273d;
+        --ink: #f3f6fb;
+        --soft: #c4cedd;
+        --muted: #8d9bb0;
+        --line: #263b56;
+        --blue: #91a8f7;
+        --blue-2: #7188e8;
+        --lime: #b9df72;
+        --gold: #e3c378;
+        --red: #ff9387;
+        --cyan: #74d4d2;
+        --violet: #c7a7ff;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(
+            circle at 8% 0%,
+            rgba(113, 136, 232, 0.15),
+            transparent 28rem
+          ),
+          radial-gradient(
+            circle at 95% 22%,
+            rgba(185, 223, 114, 0.06),
+            transparent 24rem
+          ),
+          var(--bg);
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        line-height: 1.85;
+        font-size: 16px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      strong {
+        color: var(--ink);
+      }
+      code,
+      pre,
+      .ltr {
+        direction: ltr;
+        text-align: left;
+      }
+      code {
+        color: #d9e2ff;
+        background: rgba(145, 168, 247, 0.1);
+        border: 1px solid rgba(145, 168, 247, 0.16);
+        padding: 0.08em 0.38em;
+        border-radius: 6px;
+        font-family: Consolas, "Cascadia Code", monospace;
+        font-size: 0.9em;
+      }
+      pre {
+        position: relative;
+        overflow-x: auto;
+        margin: 16px 0;
+        padding: 18px 20px;
+        border: 1px solid #2b405d;
+        border-radius: 14px;
+        background: #08111d;
+        color: #dbe5f8;
+        line-height: 1.65;
+        font-family: Consolas, "Cascadia Code", monospace;
+        font-size: 13px;
+        white-space: pre;
+      }
+      pre code {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        color: inherit;
+      }
+
+      #reading-progress {
+        position: fixed;
+        z-index: 100;
+        top: 0;
+        right: 0;
+        height: 4px;
+        width: 0;
+        background: linear-gradient(90deg, var(--blue), var(--lime));
+        box-shadow: 0 0 18px rgba(185, 223, 114, 0.45);
+      }
+
+      .layout {
+        width: min(1440px, 100%);
+        margin: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 286px;
+        gap: 28px;
+        padding: 28px;
+      }
+      main {
+        min-width: 0;
+      }
+      .sidebar {
+        position: sticky;
+        top: 18px;
+        align-self: start;
+        max-height: calc(100vh - 36px);
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: rgba(10, 20, 33, 0.94);
+        backdrop-filter: blur(18px);
+        padding: 20px;
+      }
+      .sidebar .brand {
+        font-weight: 900;
+        font-size: 19px;
+      }
+      .sidebar .small {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 2px 0 16px;
+      }
+      .sidebar ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: toc;
+      }
+      .sidebar li {
+        counter-increment: toc;
+      }
+      .sidebar a {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 9px;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .sidebar a::before {
+        content: counter(toc, decimal-leading-zero);
+        color: var(--lime);
+        font-weight: 900;
+        direction: ltr;
+      }
+      .sidebar a:hover {
+        color: var(--ink);
+        background: var(--panel-2);
+        text-decoration: none;
+      }
+
+      .cover {
+        min-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        padding: clamp(34px, 7vw, 78px);
+        background:
+          linear-gradient(140deg, rgba(113, 136, 232, 0.2), transparent 46%),
+          linear-gradient(340deg, rgba(185, 223, 114, 0.1), transparent 42%), #0a1421;
+        box-shadow: var(--shadow);
+      }
+      .cover::after {
+        content: "";
+        position: absolute;
+        width: 430px;
+        height: 430px;
+        left: -210px;
+        bottom: -230px;
+        border: 2px solid rgba(145, 168, 247, 0.2);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 54px rgba(145, 168, 247, 0.035),
+          0 0 0 108px rgba(145, 168, 247, 0.025);
+      }
+      .cover > * {
+        position: relative;
+        z-index: 1;
+      }
+      .eyebrow {
+        color: var(--lime);
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-size: 12px;
+      }
+      h1 {
+        font-size: clamp(40px, 6vw, 68px);
+        line-height: 1.13;
+        margin: 18px 0;
+        letter-spacing: -0.045em;
+        max-width: 970px;
+      }
+      h2 {
+        font-size: clamp(27px, 3vw, 37px);
+        line-height: 1.4;
+        margin: 0 0 20px;
+        letter-spacing: -0.025em;
+      }
+      h3 {
+        font-size: 22px;
+        margin: 30px 0 10px;
+        color: var(--blue);
+      }
+      h4 {
+        font-size: 17px;
+        margin: 22px 0 8px;
+        color: var(--lime);
+      }
+      p {
+        color: var(--soft);
+        margin: 8px 0 15px;
+      }
+      ul,
+      ol {
+        color: var(--soft);
+      }
+      li {
+        margin: 5px 0;
+      }
+      .lead {
+        font-size: clamp(18px, 2vw, 22px);
+        max-width: 830px;
+        color: var(--soft);
+      }
+      .meta {
+        margin-top: 42px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .chapter {
+        margin-top: 28px;
+        padding: clamp(24px, 4vw, 42px);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: rgba(13, 24, 38, 0.95);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+      }
+      .chapter-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 38px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--lime);
+        color: #17200e;
+        direction: ltr;
+        font-weight: 950;
+        font-size: 12px;
+        margin-bottom: 12px;
+      }
+      .subtle {
+        color: var(--muted);
+      }
+      .blue {
+        color: var(--blue);
+      }
+      .lime {
+        color: var(--lime);
+      }
+      .gold {
+        color: var(--gold);
+      }
+      .red {
+        color: var(--red);
+      }
+      .cyan {
+        color: var(--cyan);
+      }
+      .violet {
+        color: var(--violet);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 13px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel-2);
+        padding: 18px;
+      }
+      .card h3,
+      .card h4 {
+        margin-top: 0;
+      }
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+      .callout {
+        margin: 18px 0;
+        padding: 17px 19px;
+        border: 1px solid var(--line);
+        border-right: 4px solid var(--blue);
+        border-radius: 13px;
+        background: rgba(145, 168, 247, 0.075);
+      }
+      .callout.good {
+        border-right-color: var(--lime);
+        background: rgba(185, 223, 114, 0.065);
+      }
+      .callout.warn {
+        border-right-color: var(--gold);
+        background: rgba(227, 195, 120, 0.065);
+      }
+      .callout.danger {
+        border-right-color: var(--red);
+        background: rgba(255, 147, 135, 0.065);
+      }
+      .callout strong:first-child {
+        display: block;
+        margin-bottom: 4px;
+      }
+
+      .flow {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        margin: 20px 0;
+        direction: ltr;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+      .flow .node {
+        min-width: 142px;
+        flex: 1;
+        padding: 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        text-align: center;
+      }
+      .flow .node b {
+        display: block;
+        color: var(--ink);
+      }
+      .flow .node small {
+        color: var(--muted);
+      }
+      .flow .arrow {
+        align-self: center;
+        color: var(--lime);
+        font-size: 22px;
+        font-weight: 900;
+      }
+
+      .architecture {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(130px, 1fr));
+        gap: 10px;
+        direction: ltr;
+        overflow-x: auto;
+        padding: 14px 0;
+      }
+      .architecture .layer {
+        min-width: 140px;
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--blue);
+        border-radius: 15px;
+        padding: 16px;
+        background: var(--panel-2);
+      }
+      .architecture .layer:nth-child(2) {
+        border-top-color: var(--cyan);
+      }
+      .architecture .layer:nth-child(3) {
+        border-top-color: var(--gold);
+      }
+      .architecture .layer:nth-child(4) {
+        border-top-color: var(--violet);
+      }
+      .architecture .layer:nth-child(5) {
+        border-top-color: var(--lime);
+      }
+      .architecture b {
+        display: block;
+        margin-bottom: 8px;
+      }
+      .architecture span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin: 5px 0;
+      }
+
+      .sequence {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 18px 0;
+        font-size: 14px;
+      }
+      .sequence th,
+      .sequence td {
+        border-bottom: 1px solid var(--line);
+        padding: 11px 10px;
+        vertical-align: top;
+        text-align: right;
+      }
+      .sequence th {
+        color: var(--lime);
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+      .sequence td:first-child {
+        color: var(--blue);
+        direction: ltr;
+        width: 58px;
+        font-weight: 900;
+      }
+      .sequence td:nth-child(2),
+      .sequence td:nth-child(3) {
+        white-space: nowrap;
+        color: var(--ink);
+      }
+
+      .state-machine {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        direction: ltr;
+        margin: 18px 0;
+      }
+      .state {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 8px 13px;
+        background: var(--panel-2);
+        font-weight: 850;
+        font-size: 13px;
+      }
+      .state.active {
+        color: var(--lime);
+        border-color: #54703f;
+      }
+      .state.error {
+        color: var(--red);
+        border-color: #754a50;
+      }
+      .state-arrow {
+        color: var(--muted);
+      }
+
+      .file-map {
+        display: grid;
+        grid-template-columns: minmax(210px, 0.8fr) minmax(0, 1.2fr);
+        gap: 0;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        overflow: hidden;
+      }
+      .file-map > div {
+        padding: 11px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .file-map > div:nth-last-child(-n + 2) {
+        border-bottom: 0;
+      }
+      .file-map > div:nth-child(4n + 1),
+      .file-map > div:nth-child(4n + 2) {
+        background: rgba(255, 255, 255, 0.018);
+      }
+      .file-map .path {
+        direction: ltr;
+        text-align: left;
+        color: var(--blue);
+        font-family: Consolas, monospace;
+        font-size: 12px;
+      }
+
+      .formula {
+        direction: ltr;
+        text-align: center;
+        border: 1px dashed #49627f;
+        border-radius: 14px;
+        background: #09131f;
+        color: var(--lime);
+        font-family: Consolas, monospace;
+        font-weight: 900;
+        padding: 17px;
+        margin: 17px 0;
+      }
+
+      details {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--panel-2);
+        margin: 10px 0;
+        padding: 13px 16px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 850;
+        color: var(--ink);
+      }
+      details p {
+        margin-bottom: 3px;
+      }
+
+      .checklist {
+        list-style: none;
+        padding: 0;
+      }
+      .checklist li {
+        position: relative;
+        padding-right: 27px;
+      }
+      .checklist li::before {
+        content: "✓";
+        position: absolute;
+        right: 0;
+        color: var(--lime);
+        font-weight: 900;
+      }
+
+      .timeline {
+        position: relative;
+        margin: 18px 0;
+        padding-right: 28px;
+      }
+      .timeline::before {
+        content: "";
+        position: absolute;
+        right: 7px;
+        top: 8px;
+        bottom: 8px;
+        width: 2px;
+        background: var(--line);
+      }
+      .timeline .step {
+        position: relative;
+        margin: 0 0 18px;
+      }
+      .timeline .step::before {
+        content: "";
+        position: absolute;
+        right: -26px;
+        top: 9px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--blue);
+        box-shadow: 0 0 0 5px rgba(145, 168, 247, 0.1);
+      }
+      .timeline .step b {
+        color: var(--ink);
+      }
+
+      .source-list a {
+        word-break: break-all;
+      }
+      .footer {
+        text-align: center;
+        color: var(--muted);
+        padding: 45px 20px 30px;
+        font-size: 13px;
+      }
+
+      @media (max-width: 1050px) {
+        .layout {
+          display: block;
+          padding: 16px;
+        }
+        .sidebar {
+          display: none;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          font-size: 15px;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .architecture {
+          grid-template-columns: repeat(5, 160px);
+        }
+        .file-map {
+          grid-template-columns: 1fr;
+        }
+        .file-map > div {
+          border-bottom: 1px solid var(--line) !important;
+        }
+        .flow .node {
+          min-width: 165px;
+        }
+        .chapter {
+          border-radius: 18px;
+        }
+        .cover {
+          min-height: auto;
+          padding-top: 70px;
+          padding-bottom: 70px;
+        }
+      }
+      @media print {
+        #reading-progress,
+        .sidebar {
+          display: none;
+        }
+        body {
+          background: #fff;
+          color: #111;
+          font-size: 12px;
+        }
+        .layout {
+          display: block;
+          max-width: none;
+          padding: 0;
+        }
+        .cover,
+        .chapter,
+        .card,
+        .callout,
+        pre,
+        details {
+          color: #111;
+          background: #fff;
+          border-color: #bbb;
+          box-shadow: none;
+        }
+        p,
+        li,
+        .subtle,
+        .card p {
+          color: #222;
+        }
+        h1,
+        h2,
+        strong,
+        summary {
+          color: #000;
+        }
+        .chapter {
+          break-inside: auto;
+        }
+        a {
+          color: #174ea6;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="reading-progress"
+      aria-hidden="true"
+    ></div>
+    <div class="layout">
+      <main>
+        <header class="cover">
+          <div class="eyebrow">Wortweg Engineering Guide · Realtime Voice</div>
+          <h1>من زر <span class="lime">Talk now</span> إلى مدرس صوتي حي</h1>
+          <p class="lead">
+            شرح هندسي كامل للميزة التي بنيناها: لماذا صُممت بهذا الشكل، كيف يتحرك الصوت
+            والـevents والداتا، كيف نحمي الرصيد من الـrace conditions، وكيف تعيد بناء
+            نظام مشابه وأنت فاهم كل قرار بدل حفظ الكود.
+          </p>
+          <div
+            class="grid-3"
+            style="margin-top: 28px"
+          >
+            <div class="card">
+              <strong>المدة المقترحة</strong>
+              <p>60–75 دقيقة قراءة مركزة</p>
+            </div>
+            <div class="card">
+              <strong>المستوى</strong>
+              <p>من الفكرة إلى Production thinking</p>
+            </div>
+            <div class="card">
+              <strong>الـStack</strong>
+              <p>React · Next.js · WebRTC · OpenAI · Supabase</p>
+            </div>
+          </div>
+          <p class="meta">
+            مبني على الكود الفعلي في المشروع بتاريخ 1 ديسمبر 2026 — وليس مثالًا عامًا
+            منفصلًا عنه.
+          </p>
+        </header>
+
+        <section
+          class="chapter"
+          id="how-to-read"
+        >
+          <span class="chapter-number">00</span>
+          <h2>كيف تستخدم هذا الدليل خلال ساعة؟</h2>
+          <p>
+            الهدف ليس أن تحفظ أسماء الـfunctions. الهدف أن يصبح عندك
+            <strong>نموذج ذهني</strong>
+            تستطيع به توقّع مكان أي سطر ولماذا هو موجود. اقرأ أول مرة بسرعة من أجل
+            الصورة، ثم ارجع إلى المقاطع البرمجية وأجب عن أسئلة المراجعة بصوتك.
+          </p>
+          <div class="grid-3">
+            <div class="card">
+              <h3>0–15 دقيقة</h3>
+              <p>الصورة الكبيرة، WebRTC، والـstate machines.</p>
+            </div>
+            <div class="card">
+              <h3>15–35 دقيقة</h3>
+              <p>رحلة start، الأحداث، React hook، والـbackend.</p>
+            </div>
+            <div class="card">
+              <h3>35–60 دقيقة</h3>
+              <p>الداتا والـRPCs والـlocking والفشل والأمان.</p>
+            </div>
+          </div>
+          <div class="callout good">
+            <strong>مقياس الفهم الحقيقي</strong>
+            لو قدرت ترسم رحلة الضغط على الزر، وتشرح أين توجد الحقيقة في كل لحظة، وتذكر
+            ماذا يحدث لو اختفى المتصفح—فأنت فاهم النظام، حتى لو احتجت ترجع للـsyntax.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="problem"
+        >
+          <span class="chapter-number">01</span>
+          <h2>ما المشكلة التي تحلها الميزة فعلًا؟</h2>
+          <p>
+            ظاهريًا: المستخدم يضغط زرًا، يتكلم، ويسمع المدرس. هندسيًا نحن ننسق خمس
+            منظومات مختلفة لها أعمار وسرعات ومصادر حقيقة مختلفة:
+          </p>
+          <div class="architecture">
+            <div class="layer">
+              <b>React UI</b><span>buttons</span><span>timer</span
+              ><span>transcript</span>
+            </div>
+            <div class="layer">
+              <b>Browser Media</b><span>microphone</span><span>WebRTC</span
+              ><span>audio track</span>
+            </div>
+            <div class="layer">
+              <b>Next Backend</b><span>authentication</span><span>SDP exchange</span
+              ><span>secret key</span>
+            </div>
+            <div class="layer">
+              <b>OpenAI</b><span>Realtime model</span><span>VAD</span
+              ><span>events</span>
+            </div>
+            <div class="layer">
+              <b>Supabase</b><span>quota</span><span>sessions</span
+              ><span>transactions</span>
+            </div>
+          </div>
+          <h3>المتطلبات الوظيفية</h3>
+          <ul>
+            <li>طلب إذن الميكروفون فقط بعد فعل واضح من المستخدم.</li>
+            <li>اتصال صوتي منخفض التأخير مع رد صوتي وتشغيل تلقائي.</li>
+            <li>عرض transcript للمستخدم والمدرس أثناء الجلسة.</li>
+            <li>Mute وInterrupt وEnd، وعدّاد للوقت المتاح.</li>
+            <li>حفظ مدة الجلسة والـtokens والـtranscript وسبب النهاية.</li>
+          </ul>
+          <h3>المتطلبات غير الوظيفية</h3>
+          <ul>
+            <li>مفتاح OpenAI لا يصل إلى المتصفح مطلقًا.</li>
+            <li>لا يستطيع المستخدم إنفاق نفس الـ300 ثانية في جلستين متوازيتين.</li>
+            <li>refresh أو crash لا يترك الرصيد محجوزًا إلى الأبد.</li>
+            <li>تكرار finalize لا يخصم الوقت مرتين.</li>
+            <li>أخطاء OpenAI لا تتحول إلى رسائل داخلية حساسة أمام المستخدم.</li>
+          </ul>
+          <div class="callout">
+            <strong>الفكرة المحورية</strong>
+            هذه ليست “صفحة فيها API call”. إنها
+            <strong>distributed state machine</strong>: الحالة موزعة بين المتصفح وOpenAI
+            والداتا بيز، ونحن نبني بروتوكولًا صغيرًا يجعلهم يتفقون قدر الإمكان.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="transport"
+        >
+          <span class="chapter-number">02</span>
+          <h2>HTTP وWebRTC وData Channel: من يحمل ماذا؟</h2>
+          <h3>لماذا لا نستخدم HTTP للصوت كله؟</h3>
+          <p>
+            HTTP request ممتاز لعملية محدودة: أرسل شيئًا، انتظر response، انتهى.
+            المحادثة الصوتية تيار ثنائي الاتجاه يستمر دقائق ويتأثر بالشبكة ويحتاج
+            latency منخفضًا. لذلك نستخدم HTTP فقط في <strong>تأسيس الاتصال</strong>، ثم
+            يمر الصوت مباشرة عبر WebRTC.
+          </p>
+          <div class="grid-3">
+            <div class="card">
+              <h3>HTTP</h3>
+              <p>المتصفح يرسل SDP offer إلى Next route، والراوت يعيد SDP answer.</p>
+            </div>
+            <div class="card">
+              <h3>Media Tracks</h3>
+              <p>الميكروفون إلى OpenAI، وصوت المدرس من OpenAI إلى عنصر audio.</p>
+            </div>
+            <div class="card">
+              <h3>Data Channel</h3>
+              <p>JSON events: session، transcripts، usage، VAD، cancel، clear.</p>
+            </div>
+          </div>
+          <h3>ما هو SDP؟</h3>
+          <p>
+            SDP ليس الصوت ولا الاتصال نفسه. هو وصف تفاوضي يقول: “أنا أستطيع
+            إرسال/استقبال الصوت بهذه القدرات، وهذه معلومات الشبكة المتاحة”. المتصفح ينشئ
+            <code>offer</code>، وOpenAI يعيد <code>answer</code>. عند وضع الاثنين داخل
+            <code>RTCPeerConnection</code> يعرف الطرفان كيف ينشئان الاتصال الفعلي.
+          </p>
+          <h3>ما هو ICE gathering؟</h3>
+          <p>
+            الجهاز قد يكون وراء router أو NAT وله أكثر من network interface. ICE يجمع
+            candidates محتملة للوصول إليه. لذلك بعد
+            <code>setLocalDescription</code> ننتظر
+            <code>iceGatheringState === "complete"</code> أو timeout ثماني ثوانٍ.
+            الانتظار يعطي offer أكثر اكتمالًا، والـtimeout يمنع تعليق الواجهة للأبد.
+          </p>
+          <pre><code>// الفكرة المبسطة من realtime-client.ts
+const offer = await peerConnection.createOffer();
+await peerConnection.setLocalDescription(offer);
+await waitForIceGathering(peerConnection);
+
+const answer = await requestVoiceSession({
+  sdp: peerConnection.localDescription.sdp,
+  language,
+});
+
+await peerConnection.setRemoteDescription({
+  type: "answer",
+  sdp: answer.answerSdp,
+});</code></pre>
+          <div class="callout warn">
+            <strong>لا تخلط القناتين</strong>
+            نحن لا نرسل audio bytes كـJSON في الـData Channel. WebRTC media track يحمل
+            الصوت بكفاءة، والـData Channel يحمل التحكم والmetadata. هذا فصل مسؤوليات
+            مهم.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="realtime-model"
+        >
+          <span class="chapter-number">03</span>
+          <h2>النموذج الذهني لـOpenAI Realtime</h2>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Session</h3>
+              <p>الحاوية الحية: model، voice، instructions، audio configuration.</p>
+            </div>
+            <div class="card">
+              <h3>Conversation</h3>
+              <p>سجل items المتتابعة: كلام المستخدم ومخرجات الموديل.</p>
+            </div>
+            <div class="card">
+              <h3>Response</h3>
+              <p>محاولة إنتاج واحدة من الموديل، لها lifecycle وusage خاصان بها.</p>
+            </div>
+          </div>
+          <p>
+            بعد نجاح الاتصال ترسل OpenAI حدث <code>session.created</code>. هذه لحظة
+            مهمة: نجاح HTTP ووجود SDP answer لا يعنيان وحدهما أن الـRealtime session
+            أصبحت جاهزة. لذلك نحول سجل الداتا بيز من <code>created</code> إلى
+            <code>active</code> بعد استلام الحدث الحقيقي من الـData Channel.
+          </p>
+          <h3>Semantic VAD</h3>
+          <p>
+            VAD يعني Voice Activity Detection. الوضع البسيط يعتمد أكثر على الصوت والصمت؛
+            Semantic VAD يحاول تقدير هل المعنى اكتمل. لو قال المتعلم “Ich möchte… ähm…”
+            فالتوقف القصير لا يعني بالضرورة نهاية دوره. إعدادنا:
+          </p>
+          <pre><code>turn_detection: {
+  type: "semantic_vad",
+  eagerness: "auto",
+  create_response: true,
+  interrupt_response: true
+}</code></pre>
+          <ul>
+            <li>
+              <code>create_response</code>: بعد اكتمال دور المستخدم، أنشئ ردًا تلقائيًا.
+            </li>
+            <li>
+              <code>interrupt_response</code>: لو بدأ المستخدم الكلام أثناء رد المدرس،
+              اسمح بالمقاطعة.
+            </li>
+            <li>
+              <code>eagerness: auto</code>: توازن بين سرعة الرد وترك فرصة للمتعلم.
+            </li>
+          </ul>
+          <div class="callout good">
+            <strong>لماذا WebRTC مناسب هنا؟</strong>
+            التوثيق الرسمي يوضح أن WebRTC يتولى كثيرًا من تفاصيل media handling، وأن
+            الميكروفون يضاف كـtrack والصوت الناتج يصل كـremote stream. هذا يقلل العمل
+            اليدوي مقارنة بإرسال PCM/Base64 عبر WebSocket.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="architecture"
+        >
+          <span class="chapter-number">04</span>
+          <h2>خريطة الملفات وDesign Patterns</h2>
+          <div class="file-map">
+            <div class="path">app/voice/page.tsx</div>
+            <div>Composition root للصفحة: يقرأ اللغة ويجمع الـUI.</div>
+            <div class="path">voice-session-screen.tsx</div>
+            <div>Presentational component: يحول الحالة إلى واجهة وأزرار.</div>
+            <div class="path">use-voice-session.ts</div>
+            <div>
+              Application controller/state machine: ينسق المتصفح والأحداث والداتا.
+            </div>
+            <div class="path">realtime-client.ts</div>
+            <div>HTTP + ICE adapter الخاص ببداية اتصال Realtime.</div>
+            <div class="path">voice-repository.ts</div>
+            <div>Repository/Facade يخفي تفاصيل Supabase RPC والـfinalize request.</div>
+            <div class="path">openai-realtime.ts</div>
+            <div>Server-only provider adapter وإعداد جلسة OpenAI.</div>
+            <div class="path">types.ts</div>
+            <div>العقد المشتركة بين الطبقات للأحداث والـusage والاستجابات.</div>
+            <div class="path">usage.ts</div>
+            <div>Pure function لتجميع usage، سهلة الاختبار بلا browser.</div>
+            <div class="path">api/voice/session/route.ts</div>
+            <div>Backend orchestration وsecurity boundary لبدء الجلسة.</div>
+            <div class="path">api/voice/session/finalize/route.ts</div>
+            <div>Keepalive-safe endpoint عند مغادرة الصفحة.</div>
+            <div class="path">Voice_chat.sql + recovery migrations</div>
+            <div>Data model، invariants، transactions، locking، recovery.</div>
+          </div>
+          <h3>الـpatterns المستخدمة</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Container / Presentation</h4>
+              <p>الـhook يعرف “كيف”، والـscreen يعرف “ماذا نعرض”.</p>
+            </div>
+            <div class="card">
+              <h4>Repository</h4>
+              <p>الـUI لا يعرف أسماء parameters لكل RPC؛ يتعامل مع methods ذات معنى.</p>
+            </div>
+            <div class="card">
+              <h4>Adapter</h4>
+              <p>
+                <code>openai-realtime.ts</code> يحول domain settings إلى شكل OpenAI.
+              </p>
+            </div>
+            <div class="card">
+              <h4>State Machine</h4>
+              <p>
+                الحالة ليست boolean مثل <code>isConnected</code>؛ لها انتقالات واضحة.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Reservation / Commit</h4>
+              <p>نحجز الوقت قبل الاتصال ثم نحاسب الفعلي ونحرر الباقي عند النهاية.</p>
+            </div>
+            <div class="card">
+              <h4>Compensating Action</h4>
+              <p>لو OpenAI فشلت بعد حجز الوقت، ننادي finalize لفك الحجز.</p>
+            </div>
+            <div class="card">
+              <h4>Idempotency</h4>
+              <p>finalize مرة ثانية يعيد النتيجة ولا يخصم مرة ثانية.</p>
+            </div>
+            <div class="card">
+              <h4>Heartbeat + Lease</h4>
+              <p>الجلسة تثبت أنها حية دوريًا؛ الصمت الطويل يحرر الحجز.</p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="state-machines"
+        >
+          <span class="chapter-number">05</span>
+          <h2>عندنا State Machine في الواجهة وأخرى في الداتا</h2>
+          <h3>حالة الواجهة</h3>
+          <div class="state-machine">
+            <span class="state">idle</span><span class="state-arrow">→</span>
+            <span class="state">requesting_permission</span
+            ><span class="state-arrow">→</span> <span class="state">connecting</span
+            ><span class="state-arrow">→</span> <span class="state active">active</span
+            ><span class="state-arrow">→</span> <span class="state">ending</span
+            ><span class="state-arrow">→</span>
+            <span class="state">ended</span>
+          </div>
+          <p>
+            أي مرحلة قد تذهب إلى <span class="red">error</span>. استخدام union type يمنع
+            strings عشوائية، ويجعل <code>statusCopy</code> مجبرًا على توفير نص لكل حالة.
+          </p>
+          <h3>حالة سجل الداتا بيز</h3>
+          <div class="state-machine">
+            <span class="state">created</span><span class="state-arrow">→</span>
+            <span class="state active">active</span><span class="state-arrow">→</span>
+            <span class="state">completed</span>
+          </div>
+          <div class="state-machine">
+            <span class="state">created / active</span
+            ><span class="state-arrow">→</span>
+            <span class="state error">failed / abandoned</span>
+          </div>
+          <ul>
+            <li>
+              <strong>created:</strong> الوقت محجوز لكن OpenAI لم تؤكد الجاهزية بعد.
+            </li>
+            <li>
+              <strong>active:</strong> وصل <code>session.created</code> وسجلنا وقت
+              البدء.
+            </li>
+            <li><strong>completed:</strong> نهاية طبيعية أو استهلاك كامل للـquota.</li>
+            <li><strong>failed:</strong> فشل معروف أثناء setup أو الاتصال.</li>
+            <li><strong>abandoned:</strong> المتصفح اختفى أو الـheartbeat انقطع.</li>
+          </ul>
+          <div class="callout">
+            <strong>لماذا حالتان منفصلتان؟</strong>
+            UI state مؤقتة ومحلية وقد تختفي مع refresh. Database state دائمة ومصدر
+            الحقيقة للرصيد. ليس مطلوبًا أن تتطابق الأسماء واحدًا بواحد؛ المطلوب انتقالات
+            منطقية تربطهما.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="start-sequence"
+        >
+          <span class="chapter-number">06</span>
+          <h2>رحلة Talk now — خطوة بخطوة</h2>
+          <table class="sequence">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>من</th>
+                <th>إلى</th>
+                <th>ماذا يحدث؟</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>01</td>
+                <td>User</td>
+                <td>React</td>
+                <td>الضغط ينادي <code>start()</code>.</td>
+              </tr>
+              <tr>
+                <td>02</td>
+                <td>React</td>
+                <td>Browser</td>
+                <td><code>getUserMedia</code> يطلب الميكروفون.</td>
+              </tr>
+              <tr>
+                <td>03</td>
+                <td>React</td>
+                <td>WebRTC</td>
+                <td>إنشاء PeerConnection وإضافة audio track وData Channel.</td>
+              </tr>
+              <tr>
+                <td>04</td>
+                <td>Browser</td>
+                <td>React</td>
+                <td>إنشاء SDP offer وجمع ICE candidates.</td>
+              </tr>
+              <tr>
+                <td>05</td>
+                <td>Browser</td>
+                <td>Next route</td>
+                <td>POST يحتوي SDP واللغة مع cookies.</td>
+              </tr>
+              <tr>
+                <td>06</td>
+                <td>Next</td>
+                <td>Supabase</td>
+                <td>
+                  التحقق من المستخدم ثم <code>start_voice_session</code> لحجز الوقت.
+                </td>
+              </tr>
+              <tr>
+                <td>07</td>
+                <td>Next</td>
+                <td>OpenAI</td>
+                <td>إرسال SDP + session config بمفتاح سري.</td>
+              </tr>
+              <tr>
+                <td>08</td>
+                <td>OpenAI</td>
+                <td>Next</td>
+                <td>إعادة SDP answer.</td>
+              </tr>
+              <tr>
+                <td>09</td>
+                <td>Next</td>
+                <td>Browser</td>
+                <td>إعادة DB session id والوقت المحجوز والـanswer.</td>
+              </tr>
+              <tr>
+                <td>10</td>
+                <td>React</td>
+                <td>WebRTC</td>
+                <td><code>setRemoteDescription</code> يكمل التفاوض.</td>
+              </tr>
+              <tr>
+                <td>11</td>
+                <td>OpenAI</td>
+                <td>Data Channel</td>
+                <td>حدث <code>session.created</code>.</td>
+              </tr>
+              <tr>
+                <td>12</td>
+                <td>React</td>
+                <td>Supabase</td>
+                <td>
+                  <code>activate_voice_session</code> يسجل provider id ووقت البدء.
+                </td>
+              </tr>
+              <tr>
+                <td>13</td>
+                <td>React</td>
+                <td>UI</td>
+                <td>الحالة تصبح active ويبدأ العد والـheartbeat.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="callout warn">
+            <strong>لاحظ ترتيب الحجز</strong>
+            نحجز قبل طلب OpenAI، حتى لا يبدأ اتصال مدفوع بلا quota. لكن هذا يخلق
+            احتمالًا جديدًا: OpenAI قد تفشل بعد الحجز. لذلك
+            <code>releaseReservation</code> هو compensating action يعيد النظام إلى حالة
+            سليمة.
+          </div>
+          <h3>لماذا نطلب الميكروفون قبل حجز الوقت؟</h3>
+          <p>
+            رفض الإذن أو عدم وجود جهاز ليس استهلاكًا للخدمة. لو حجزنا أولًا ثم انتظرنا
+            المستخدم في نافذة الإذن، نحتاج تعقيدًا إضافيًا ونترك حجوزات بلا داعٍ. وضع
+            <code>getUserMedia</code> أولًا يقلل الموارد المعلقة.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="react-hook"
+        >
+          <span class="chapter-number">07</span>
+          <h2>قلب الفرونت: لماذا custom hook وليس Context؟</h2>
+          <p>
+            موارد الاتصال تخص صفحة Voice وعمرها يجب أن ينتهي عند مغادرتها. لذلك
+            <code>useVoiceSession</code> مناسب: يجمع orchestration في وحدة قابلة للفهم،
+            بينما بقاء الاتصال خارج الصفحة ليس requirement. Context يصبح مفيدًا لو أردنا
+            استمرار المكالمة أثناء التنقل أو عرض controls عالمية في AppShell.
+          </p>
+          <h3><code>useState</code> مقابل <code>useRef</code></h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>State = ما يرسم الواجهة</h4>
+              <p>
+                <code>status</code>، <code>error</code>، <code>isMuted</code>، الوقت،
+                transcript.
+              </p>
+              <p>تغييره يسبب render لأن المستخدم يحتاج رؤية التغيير.</p>
+            </div>
+            <div class="card">
+              <h4>Ref = مورد أو قيمة تشغيلية mutable</h4>
+              <p>
+                PeerConnection، DataChannel، MediaStream، session id، usage، timestamps.
+              </p>
+              <p>تغييره لا يحتاج render، ويجب أن يبقى بين renders.</p>
+            </div>
+          </div>
+          <p>
+            لو وضعنا <code>RTCPeerConnection</code> في state سنعيد render بلا قيمة، وقد
+            ندخل في lifecycle معقد. ولو وضعنا الوقت المعروض في ref فلن تتحدث الشاشة.
+          </p>
+          <h3>لماذا توجد نسخة state ونسخة ref لبعض القيم؟</h3>
+          <p>
+            event handlers غير المتزامنة قد تمسك closure بقيمة قديمة. مثلًا
+            <code>statusRef.current</code> يعطي handler أحدث حالة فورًا، بينما
+            <code>status</code> يستخدم لإعادة الرسم وتشغيل effects. هذا حل واعٍ لمشكلة
+            stale closures، وليس duplication عشوائيًا.
+          </p>
+          <h3>Strict Mode و<code>mountedRef</code></h3>
+          <p>
+            في development قد يشغّل React setup/cleanup تجريبيًا لاكتشاف side effects.
+            لو cleanup جعل <code>mountedRef.current = false</code> ولم يعيده setup إلى
+            true، ستصل نتيجة الرصيد لكن الكود سيرفض <code>setAvailableSeconds</code>.
+            لهذا يبدأ effect النهائي بالسطر:
+          </p>
+          <pre><code>useEffect(() =&gt; {
+  mountedRef.current = true;
+  return () =&gt; {
+    mountedRef.current = false;
+    // abandon + cleanup
+  };
+}, [cleanupConnections]);</code></pre>
+          <div class="callout good">
+            <strong>القاعدة</strong>
+            ref يدل على حالة lifecycle يجب أن يضبطه كل من setup وcleanup. لا تفترض أن
+            setup يحدث مرة واحدة فقط في development.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="events"
+        >
+          <span class="chapter-number">08</span>
+          <h2>Event dispatcher: كيف تتحول رسائل OpenAI إلى سلوك؟</h2>
+          <p>
+            <code>handleRealtimeMessage</code> يعمل كـevent reducer عملي. يبدأ بحد أمان:
+            يحاول JSON parse، ولو الرسالة غير صالحة يتجاهلها بدل إسقاط الجلسة كلها.
+          </p>
+          <div class="file-map">
+            <div class="path">session.created</div>
+            <div>تفعيل سجل الداتا وتثبيت model/voice/provider id.</div>
+            <div class="path">response.created</div>
+            <div>الموديل بدأ response؛ فعّل حالة نشاط المدرس.</div>
+            <div class="path">response.done</div>
+            <div>اجمع usage وأوقف response-in-progress.</div>
+            <div class="path">output_audio_buffer.started/stopped</div>
+            <div>هل صوت المدرس يُشغل الآن؟</div>
+            <div class="path">speech_started/stopped</div>
+            <div>قياس ثواني كلام المستخدم من timestamps.</div>
+            <div class="path">input_audio_transcription.completed</div>
+            <div>إضافة transcript المستخدم.</div>
+            <div class="path">response.output_audio_transcript.done</div>
+            <div>إضافة transcript المدرس.</div>
+            <div class="path">session.closed</div>
+            <div>حل Promise الإغلاق أو إنهاء اتصال أغلقه provider.</div>
+            <div class="path">error</div>
+            <div>إغلاق الموارد، finalize كفشل، وعرض رسالة مفهومة.</div>
+          </div>
+          <h3>لماذا <code>isResponseInProgress</code> مركب من علمين؟</h3>
+          <p>
+            قد ينتهي generation بينما ما زال audio buffer يشغل آخر جزء، أو يبدأ تشغيل
+            الصوت في توقيت مختلف عن response lifecycle. لذلك:
+          </p>
+          <div class="formula">
+            tutorBusy = responseInProgress OR outputAudioPlaying
+          </div>
+          <p>
+            الزر Interrupt يعتمد على “هل المدرس يعمل أو يتكلم؟” لا على event واحد فقط.
+          </p>
+          <h3>Deduplication للـtranscript</h3>
+          <p>
+            نكوّن id من <code>item_id</code> ثم <code>event_id</code> ثم UUID احتياطي،
+            ونرفض إضافة id موجود. هذا يحمي الواجهة لو تكرر event أو أعيد handler.
+          </p>
+          <h3>تجميع tokens</h3>
+          <p>
+            كل <code>response.done</code> قد يحتوي usage لذلك نستخدم pure function تجمع
+            input/output، text/audio، cached categories، وtotal. استخدام
+            <code>?? 0</code> يجعل الحقول الاختيارية آمنة.
+          </p>
+          <div class="callout warn">
+            <strong>الدقة المحاسبية</strong>
+            <code>transcriptionSeconds</code> المشتقة من VAD مفيدة للـanalytics، لكنها
+            ليست بديلًا مضمونًا لفاتورة provider. والـtokens هنا telemetry تجمع من
+            events التي وصلت فعلًا للمتصفح.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="controls-cleanup"
+        >
+          <span class="chapter-number">09</span>
+          <h2>Mute وInterrupt وEnd وCleanup</h2>
+          <h3>Mute</h3>
+          <p>
+            لا نغلق الميكروفون ولا نعيد WebRTC negotiation. نغير
+            <code>track.enabled</code>. الـtrack والاتصال يظلان موجودين، لكن لا يرسل
+            محتوى صوتي فعلي. لذلك Unmute سريع.
+          </p>
+          <h3>Interrupt</h3>
+          <ul>
+            <li><code>response.cancel</code> يطلب إيقاف response الجاري.</li>
+            <li><code>output_audio_buffer.clear</code> يوقف الصوت المحجوز للتشغيل.</li>
+          </ul>
+          <p>
+            إيقاف generation وحده لا يضمن إسكات audio وصل بالفعل؛ ومسح buffer وحده لا
+            يوقف model من إنتاج المزيد. لذلك نستخدم الاثنين وفق الحالة.
+          </p>
+          <h3>الإغلاق السليم</h3>
+          <div class="flow">
+            <div class="node"><b>session.close</b><small>Data Channel</small></div>
+            <span class="arrow">→</span>
+            <div class="node"><b>session.closed</b><small>أو timeout 2s</small></div>
+            <span class="arrow">→</span>
+            <div class="node"><b>cleanup</b><small>tracks + peer + channel</small></div>
+            <span class="arrow">→</span>
+            <div class="node">
+              <b>finalize RPC</b><small>usage + transcript + time</small>
+            </div>
+          </div>
+          <p>
+            <code>closeResolverRef</code> يربط event-based API بـPromise. نسجل resolver،
+            نرسل close، وعندما يصل <code>session.closed</code> يحله handler. الـtimeout
+            يمنع UI من البقاء في ending للأبد لو انقطعت الشبكة.
+          </p>
+          <h3><code>cleanupConnections</code> كمكان واحد للتنظيف</h3>
+          <p>
+            يلغي HTTP request، يفصل handlers قبل close، يغلق DataChannel
+            وPeerConnection، يوقف كل media tracks، يمسح audio stream، ويعيد أعلام
+            النشاط. مركزية التنظيف تمنع اختلاف سلوك error عن End عن unmount.
+          </p>
+          <div class="callout danger">
+            <strong>لماذا إيقاف tracks مهم؟</strong>
+            حذف component لا يوقف الميكروفون تلقائيًا. لو لم تناد
+            <code>track.stop()</code> قد يبقى مؤشر الميكروفون ظاهرًا ويظل المورد
+            محجوزًا.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="backend"
+        >
+          <span class="chapter-number">10</span>
+          <h2>Backend route: حدود الثقة والتنسيق</h2>
+          <h3>لماذا Route Handler وليس Server Action؟</h3>
+          <p>
+            المتصفح يملك SDP وAbortSignal ويتوقع JSON contract واضحًا. Route Handler
+            يعطينا تحكمًا مباشرًا في method وheaders وstatus codes وbody limits و
+            <code>request.signal</code>. Server Actions ممتازة لعمليات form/RSC، لكن هنا
+            نحن نبني protocol endpoint واضحًا.
+          </p>
+          <h3>طبقات التحقق داخل POST</h3>
+          <div class="timeline">
+            <div class="step">
+              <b>Same-origin:</b> لو Origin موجود ومختلف، نرفض 403.
+            </div>
+            <div class="step">
+              <b>Size limit:</b> content-length أكبر من 250KB يُرفض 413.
+            </div>
+            <div class="step"><b>Content-Type:</b> لا نقبل body مبهمًا؛ نطلب JSON.</div>
+            <div class="step">
+              <b>Zod:</b> object strict، لغة de/en، وSDP يبدأ بـv=0.
+            </div>
+            <div class="step">
+              <b>Authentication:</b> <code>auth.getUser()</code> يتحقق مع Supabase.
+            </div>
+            <div class="step">
+              <b>Configuration:</b> المفتاح والموديل والصوت يقرؤون server-side.
+            </div>
+            <div class="step"><b>Reservation:</b> RPC ذري قبل أي اتصال مدفوع.</div>
+            <div class="step">
+              <b>Provider call:</b> timeout 20s، request id، وتحويل آمن للأخطاء.
+            </div>
+          </div>
+          <h3>لماذا middleware وحده غير كافٍ؟</h3>
+          <p>
+            الـmiddleware بوابة أولى ويوفر redirect أو 401. لكن الراوت الحساس يعيد
+            التحقق من المستخدم. هذا <strong>defense in depth</strong>: لا نبني قرارًا
+            ماليًا على افتراض أن كل الطلبات مرت دائمًا من المسار المتوقع.
+          </p>
+          <h3>لماذا <code>Cache-Control: no-store</code>؟</h3>
+          <p>
+            SDP وsession ids واستجابات الأخطاء بيانات خاصة ومتغيرة لكل محاولة. لا نريد
+            browser/proxy يعيد response قديمًا لمستخدم أو محاولة جديدة.
+          </p>
+          <h3>خريطة status codes</h3>
+          <ul>
+            <li><code>400</code> body غير صالح، <code>401</code> جلسة دخول منتهية.</li>
+            <li>
+              <code>403</code> cross-origin، <code>413</code> body كبير،
+              <code>415</code> نوع خاطئ.
+            </li>
+            <li><code>409</code> session مفتوحة، <code>429</code> quota انتهت.</li>
+            <li>
+              <code>502</code> فشل الاتصال بـOpenAI، <code>503</code> إعداد provider
+              ناقص.
+            </li>
+          </ul>
+        </section>
+
+        <section
+          class="chapter"
+          id="openai-adapter"
+        >
+          <span class="chapter-number">11</span>
+          <h2>OpenAI adapter: أسرار، إعداد، وProvider boundary</h2>
+          <p>
+            وجود <code>import "server-only"</code> يحمي الملف من الاستيراد العرضي داخل
+            client bundle. المفتاح يقرأ فقط من <code>OPENAI_API_KEY</code> ولا يعود إلى
+            المتصفح. الراوت يرسل FormData فيها حقلان: <code>sdp</code> و
+            <code>session</code>.
+          </p>
+          <h3>Session configuration</h3>
+          <ul>
+            <li>
+              <code>type: realtime</code> وmodel افتراضي <code>gpt-realtime-2.1</code>.
+            </li>
+            <li>
+              <code>output_modalities: ["audio"]</code> لأن هدفنا speech-to-speech.
+            </li>
+            <li>
+              <code>max_output_tokens: 256</code> للحد من الردود الطويلة والتكلفة.
+            </li>
+            <li>near-field noise reduction مناسب لميكروفون قريب من المتعلم.</li>
+            <li><code>gpt-transcribe</code> لإظهار transcript، مع لغة الجلسة.</li>
+            <li>الصوت الافتراضي <code>marin</code> وقائمة allowlist للأصوات.</li>
+          </ul>
+          <h3>Prompt engineering هنا Product design</h3>
+          <p>
+            التعليمات لا تقول فقط “كن مدرسًا”. تحدد طول الرد، عدم السيطرة على الحوار،
+            توقيت التصحيح، لغة المساعدة، والتكيف مع المستوى. هذا يقلل variance ويجعل
+            الصوت مناسبًا لمنتج تعلم، لا chatbot عام.
+          </p>
+          <h3>Safety identifier</h3>
+          <p>
+            نعمل SHA-256 للـuser id ونرسله في header. يصبح identifier ثابتًا لنفس
+            المستخدم دون إرسال UUID الداخلي الخام. الـhash ليس تشفيرًا قابلًا للفك؛ لكنه
+            هنا pseudonymous stable identifier.
+          </p>
+          <h3>Typed provider error</h3>
+          <p>
+            <code>OpenAIRealtimeCallError</code> يحمل provider status وrequest id
+            وتفاصيل محدودة للتسجيل. المستخدم يأخذ رسالة عامة، والـserver log يحتفظ بما
+            يساعد التشخيص. هذا فصل بين <strong>operational detail</strong> و
+            <strong>user-facing error</strong>.
+          </p>
+          <div class="callout">
+            <strong>Validate both sides</strong>
+            لا يكفي أن response status ناجح؛ نتأكد أن النص يبدأ بـ<code>v=0</code>. هذا
+            runtime validation لأن الشبكة الخارجية ليست مضمونة حتى لو TypeScript يتوقع
+            string.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="data-model"
+        >
+          <span class="chapter-number">12</span>
+          <h2>تصميم الداتا: Quota summary وSession ledger</h2>
+          <h3><code>voice_quotas</code>: صف واحد لكل مستخدم</h3>
+          <div class="formula">
+            remaining = granted_seconds - used_seconds - reserved_seconds
+          </div>
+          <ul>
+            <li><strong>granted:</strong> إجمالي المنحة، افتراضيًا 300 ثانية.</li>
+            <li><strong>used:</strong> وقت جلسات انتهت وتم اعتماده.</li>
+            <li><strong>reserved:</strong> وقت محجوز مؤقتًا لجلسة مفتوحة.</li>
+          </ul>
+          <p>
+            الجدول summary سريع لقراءة الرصيد. بدل جمع كل الجلسات كل مرة، نقرأ ثلاثة
+            أرقام. الـcheck يمنع <code>used + reserved</code> من تجاوز granted.
+          </p>
+          <h3><code>voice_sessions</code>: سجل كل محاولة</h3>
+          <p>
+            هذا ledger يحتوي الهوية الداخلية والخارجية، الحالة، model/voice/language،
+            reserved وcharged، كل فئات tokens، transcription metadata، JSON transcript،
+            timestamps، وسبب النهاية.
+          </p>
+          <h3>لماذا transcript كـJSONB array وليس TEXT؟</h3>
+          <p>
+            لأن المحادثة ليست نصًا واحدًا؛ هي entries لها role وid وcreatedAt. JSONB
+            يحفظ البنية ويسمح مستقبلًا بتحليل أدوار أو إضافة correction metadata. check
+            <code>jsonb_typeof(...) = 'array'</code> يمنع تخزين object بالخطأ.
+          </p>
+          <h3>Constraints كقواعد domain داخل الداتا</h3>
+          <ul>
+            <li><code>charged_seconds &lt;= reserved_seconds</code>.</li>
+            <li>ended_at لا يسبق started_at.</li>
+            <li>created لا يملك started/ended/reason.</li>
+            <li>active يملك started_at ولا يملك ended_at/reason.</li>
+            <li>الحالات النهائية يجب أن تملك ended_at وend_reason.</li>
+          </ul>
+          <div class="callout good">
+            <strong>لماذا لا نثق في التطبيق وحده؟</strong>
+            يوجد أكثر من caller ومسار خطأ ونسخة مستقبلية من الكود. الـconstraint يجعل
+            الحالة المستحيلة مستحيلة مهما كان مصدر الـquery.
+          </div>
+          <h3>الـindexes</h3>
+          <ul>
+            <li><code>(user_id, created_at desc)</code> لتاريخ المستخدم.</li>
+            <li>provider id فريد للربط مع OpenAI.</li>
+            <li>
+              partial unique index على user عندما status created/active: جلسة مفتوحة
+              واحدة.
+            </li>
+            <li>partial heartbeat index للجلسات المفتوحة التي نبحث عن stale بينها.</li>
+          </ul>
+        </section>
+
+        <section
+          class="chapter"
+          id="rpc-security"
+        >
+          <span class="chapter-number">13</span>
+          <h2>RLS وPrivileges وSECURITY DEFINER</h2>
+          <h3>ثلاث طبقات مختلفة</h3>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Privileges</h3>
+              <p>هل role مسموح له أصلًا SELECT/UPDATE أو EXECUTE؟</p>
+            </div>
+            <div class="card">
+              <h3>RLS</h3>
+              <p>لو العملية مسموحة، أي rows يمكنها رؤيتها أو تعديلها؟</p>
+            </div>
+            <div class="card">
+              <h3>RPC</h3>
+              <p>باب ضيق يطبق workflow كاملًا بدل CRUD حر.</p>
+            </div>
+          </div>
+          <p>
+            فعلنا RLS ثم سحبنا كل صلاحيات الجداول من <code>anon</code> و
+            <code>authenticated</code>. لا توجد policies تسمح بالوصول المباشر؛ المستخدم
+            لا يستطيع تعديل <code>used_seconds</code> أو status من browser query.
+          </p>
+          <p>
+            نمنح فقط <code>EXECUTE</code> على functions محددة. الـfunctions تعمل
+            <code>SECURITY DEFINER</code> بصلاحية owner، لكنها تقرأ
+            <code>auth.uid()</code>
+            وتقيّد كل session بهذا المستخدم.
+          </p>
+          <h3>لماذا <code>SET search_path = ''</code>؟</h3>
+          <p>
+            SECURITY DEFINER حساس لـsearch path hijacking. إفراغه وإجبار كل اسم على
+            <code>public.table</code> و<code>auth.uid()</code> يمنع object ضار باسم
+            مشابه من أن يُحل بدل object المقصود.
+          </p>
+          <div class="callout warn">
+            <strong>SECURITY DEFINER ليس “admin mode” عشوائيًا</strong>
+            هو capability صغيرة محددة بكود function. الأمان يأتي من validation و
+            ownership checks وrevoke/grant، لا من الكلمة وحدها.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="rpcs"
+        >
+          <span class="chapter-number">14</span>
+          <h2>تفكيك الـRPCs واحدة واحدة</h2>
+          <h3>1) <code>get_remaining_seconds</code></h3>
+          <ol>
+            <li>يقرأ <code>auth.uid()</code> ويرفض غياب authentication.</li>
+            <li>ينشئ quota lazily بـ<code>INSERT ... ON CONFLICT DO NOTHING</code>.</li>
+            <li>يشغّل recovery لأي session قديمة.</li>
+            <li>يعيد المعادلة: granted − used − reserved.</li>
+          </ol>
+          <p>
+            Lazy creation تعني أننا لا نحتاج trigger عند signup ولا backfill لكل users؛
+            أول استخدام ينشئ الصف بأمان.
+          </p>
+          <h3>2) <code>start_voice_session</code></h3>
+          <ol>
+            <li>يتحقق من المستخدم واللغة.</li>
+            <li>ينشئ quota إن لم توجد ويعالج stale session.</li>
+            <li>يقفل صف quota بـ<code>FOR UPDATE</code>.</li>
+            <li>يتأكد أنه لا توجد session مفتوحة وأن الرصيد أكبر من صفر.</li>
+            <li>ينقل المتاح كله إلى reserved.</li>
+            <li>ينشئ session بحالة created ويعيد id والحجز.</li>
+          </ol>
+          <h3>3) <code>activate_voice_session</code></h3>
+          <p>
+            يربط DB session بـprovider session بعد <code>session.created</code>. يتحقق
+            من id/model/voice، يقفل quota ثم session بنفس ترتيب باقي functions، ويسجل
+            <code>started_at</code> و<code>last_heartbeat_at</code>.
+          </p>
+          <p>
+            لو كانت active بنفس provider id يعيد نفس النتيجة ويحدث heartbeat. هذا شكل من
+            idempotency. لو provider id مختلف يرفض لأن ذلك قد يربط سجلًا باتصال آخر.
+          </p>
+          <h3>4) <code>heartbeat_voice_session</code></h3>
+          <p>
+            كل 15 ثانية يثبت المتصفح أن الجلسة حية. يحسب elapsed من وقت الداتا بيز، لا
+            من عداد UI فقط. لو وصل الحجز للنهاية، يقفل الجلسة ذريًا ويستهلك كامل
+            reserved ويعيد صفرًا. وإلا يحدث heartbeat ويعيد session remaining.
+          </p>
+          <h3>5) <code>finalize_voice_session</code></h3>
+          <ol>
+            <li>
+              يتحقق من final status وسبب النهاية وكل أرقام usage وJSON transcript.
+            </li>
+            <li>يثبت أن session تخص <code>auth.uid()</code>.</li>
+            <li>يقفل quota أولًا ثم session.</li>
+            <li>لو session نهائية، يعيد نتيجتها فورًا بلا خصم جديد.</li>
+            <li>يحسب charged من الفرق بين now وstarted، محدودًا بالحجز.</li>
+            <li>يزيد used، ويحرر reserved كله، ويحفظ metadata، ثم يعيد remaining.</li>
+          </ol>
+          <pre><code>charged_for_session =
+  min(
+    session_reserved_seconds,
+    max(0, floor(now - started_at))
+  )</code></pre>
+          <h3>6) <code>recover_stale_voice_session</code></h3>
+          <ul>
+            <li>created أقدم من دقيقتين: setup مات، charge صفر، حرر الحجز.</li>
+            <li>
+              active بلا heartbeat خلال 45 ثانية: احسب حتى آخر heartbeat ثم حرر الباقي.
+            </li>
+            <li>لو heartbeat حديث لكن المدة انتهت: charge كامل الحجز.</li>
+          </ul>
+          <p>
+            الـmigration الثالثة غيّرت ترتيب الشرطين عمدًا: missing heartbeat دليل أقوى
+            على الانقطاع من مرور wall-clock، حتى لا نحاسب جلسة قديمة بلا heartbeat على
+            الخمس دقائق كلها.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="sql-language"
+        >
+          <span class="chapter-number">15</span>
+          <h2>PL/pgSQL عمليًا: DECLARE وINTO وRETURN وFOR UPDATE</h2>
+          <h3>متى أستخدم <code>DECLARE</code>؟</h3>
+          <p>
+            عندما تحتاج قيمة وسيطة بين أكثر من statement: user id، status المقروء، المدة
+            المحسوبة، أو النتيجة التي ستعيدها. لا تعلن كل column “احتياطًا”؛ أعلن فقط
+            state تحتاجه function لاتخاذ قرار.
+          </p>
+          <pre><code>DECLARE
+  current_user_id UUID := (SELECT auth.uid());
+  session_status public.voice_session_status;
+  charged_for_session INTEGER;
+BEGIN
+  ...
+END;</code></pre>
+          <h3><code>SELECT ... INTO variable</code></h3>
+          <p>
+            داخل PL/pgSQL، <code>INTO</code> يضع نتيجة query في متغيرات. وبعده يمكن فحص
+            <code>FOUND</code> لمعرفة هل وُجد row.
+          </p>
+          <h3>الـearly return</h3>
+          <p>
+            في function ترجع table نستخدم <code>RETURN QUERY SELECT ...</code> لإضافة
+            row للنتيجة، ثم <code>RETURN</code> لإنهاء التنفيذ. في finalize هذا مهم
+            للـidempotency: لو الجلسة نهائية نعيد الموجود ولا نكمل إلى UPDATE.
+          </p>
+          <h3>ماذا يقفل <code>FOR UPDATE</code>؟</h3>
+          <p>
+            يقفل rows التي رجعها SELECT حتى نهاية <strong>transaction</strong>، وليس حتى
+            نهاية السطر فقط. وبما أن RPC call ينفذ function داخل transaction، يبقى القفل
+            حتى تنتهي function أو تفشل.
+          </p>
+          <h3>سيناريو race بدون lock</h3>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Request A</h4>
+              <p>قرأ remaining = 300، ويستعد للحجز.</p>
+            </div>
+            <div class="card">
+              <h4>Request B</h4>
+              <p>قرأ remaining = 300 قبل كتابة A، ويستعد للحجز.</p>
+            </div>
+          </div>
+          <p>
+            كلاهما قد يحجز 300. مع <code>FOR UPDATE</code> ينتظر B حتى تنتهي A، ثم يقرأ
+            القيمة الجديدة. والـpartial unique index شبكة أمان ثانية تمنع جلستين
+            مفتوحتين.
+          </p>
+          <div class="callout good">
+            <strong>ترتيب الأقفال</strong>
+            كل functions تقفل quota ثم session. الالتزام بترتيب ثابت يقلل احتمال
+            deadlock حيث تمسك معاملة session وتنتظر quota، والأخرى تمسك quota وتنتظر
+            session.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="recovery"
+        >
+          <span class="chapter-number">16</span>
+          <h2>لماذا احتجنا Heartbeat وKeepalive معًا؟</h2>
+          <h3>المشكلة الأصلية</h3>
+          <p>
+            وصل <code>session.created</code> فأصبحت DB active وحجزت 300 ثانية. بعد ذلك
+            أغلق المتصفح أو حصل refresh. الـrefs والـWebRTC اختفيا، لكن backend ليس
+            اتصالًا دائمًا؛ كان HTTP route وانتهى بعد SDP. لذلك لا يوجد من يخبر DB أن
+            الاتصال مات.
+          </p>
+          <h3>خط الدفاع الأول: explicit finalize</h3>
+          <p>
+            زر End ينتظر close، ينظف الموارد، ثم ينادي RPC كاملًا بالـusage
+            والـtranscript. هذا أفضل مسار لأنه يملك أكثر بيانات.
+          </p>
+          <h3>خط الدفاع الثاني: keepalive endpoint</h3>
+          <p>
+            في <code>pagehide</code> أو unmount نرسل fetch بـ
+            <code>keepalive: true</code>. المتصفح يسمح للطلب أن يستمر أثناء مغادرة
+            الصفحة. الـendpoint صغير ولا يرسل transcript لتقليل body والحفاظ على فرص
+            نجاحه، لكنه يرسل usage وثواني transcription المتاحة.
+          </p>
+          <h3>خط الدفاع الثالث: heartbeat recovery</h3>
+          <p>
+            keepalive ليس ضمانًا مطلقًا؛ الجهاز قد يفقد الشبكة أو العملية تُقتل. لذلك
+            الداتا نفسها لا تعتمد عليه. آخر heartbeat قديم يجعل أول
+            <code>get_remaining_seconds</code> أو <code>start_voice_session</code> يعالج
+            stale session ويفك الحجز.
+          </p>
+          <div class="flow">
+            <div class="node"><b>Normal End</b><small>أغنى بيانات</small></div>
+            <span class="arrow">→</span>
+            <div class="node"><b>Keepalive</b><small>أفضل مجهود عند الخروج</small></div>
+            <span class="arrow">→</span>
+            <div class="node"><b>Recovery</b><small>ضمان eventual cleanup</small></div>
+          </div>
+          <div class="callout warn">
+            <strong>Trade-off حالي</strong>
+            عند الخروج المفاجئ، finalize endpoint يحفظ transcript فارغًا لتبقى رسالة
+            keepalive صغيرة. الجلسة الصريحة تحفظ transcript كاملًا. لو أصبح حفظ كل كلمة
+            requirement قويًا، الحل الأفضل sideband/server event persistence أو حفظ
+            turns تدريجيًا، وليس تضخيم unload request.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="failure-matrix"
+        >
+          <span class="chapter-number">17</span>
+          <h2>مصفوفة الفشل: ماذا يحدث عندما تسوء الأمور؟</h2>
+          <table class="sequence">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الفشل</th>
+                <th>المعالجة</th>
+                <th>حالة الداتا</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>01</td>
+                <td>رفض الميكروفون</td>
+                <td>رسالة NotAllowedError؛ لا اتصال ولا حجز.</td>
+                <td>لا session</td>
+              </tr>
+              <tr>
+                <td>02</td>
+                <td>لا يوجد mic</td>
+                <td>رسالة NotFoundError.</td>
+                <td>لا session</td>
+              </tr>
+              <tr>
+                <td>03</td>
+                <td>quota صفر</td>
+                <td>RPC يرفض، route يعيد 429.</td>
+                <td>بلا تغيير</td>
+              </tr>
+              <tr>
+                <td>04</td>
+                <td>جلسة مفتوحة</td>
+                <td>recovery أولًا، وإلا 409.</td>
+                <td>الحالية تبقى</td>
+              </tr>
+              <tr>
+                <td>05</td>
+                <td>OpenAI timeout/failure</td>
+                <td>releaseReservation ثم 502.</td>
+                <td>failed، charge 0</td>
+              </tr>
+              <tr>
+                <td>06</td>
+                <td>SDP answer غير صالح</td>
+                <td>typed provider error + release.</td>
+                <td>failed</td>
+              </tr>
+              <tr>
+                <td>07</td>
+                <td>WebRTC failed</td>
+                <td>cleanup + finalize failed.</td>
+                <td>failed، charge elapsed</td>
+              </tr>
+              <tr>
+                <td>08</td>
+                <td>Data Channel error</td>
+                <td>نفس failActiveConnection.</td>
+                <td>failed</td>
+              </tr>
+              <tr>
+                <td>09</td>
+                <td>Refresh/navigation</td>
+                <td>keepalive abandon + cleanup.</td>
+                <td>abandoned</td>
+              </tr>
+              <tr>
+                <td>10</td>
+                <td>عملية المتصفح قُتلت</td>
+                <td>heartbeat stale recovery.</td>
+                <td>abandoned لاحقًا</td>
+              </tr>
+              <tr>
+                <td>11</td>
+                <td>Finalize مكرر</td>
+                <td>early return idempotent.</td>
+                <td>لا خصم إضافي</td>
+              </tr>
+              <tr>
+                <td>12</td>
+                <td>Heartbeat واحد فشل</td>
+                <td>لا نهدم call سليمة؛ المحاولة التالية أو recovery.</td>
+                <td>تبقى active مؤقتًا</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3>لماذا نتجاهل heartbeat failure مؤقتًا؟</h3>
+          <p>
+            فشل request واحد لا يعني أن WebRTC نفسها ماتت؛ قد يكون Supabase تعثر لحظة.
+            إنهاء محادثة سليمة سيكون تجربة سيئة. نظام recovery يعطي eventual consistency
+            دون جعل heartbeat single point of failure.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="security"
+        >
+          <span class="chapter-number">18</span>
+          <h2>Security review مختصر لكن عملي</h2>
+          <ul class="checklist">
+            <li>OpenAI key server-only، لا يمر في response ولا client bundle.</li>
+            <li>كل API route محمي بالـmiddleware ثم يتحقق من user مرة أخرى.</li>
+            <li>Origin، content type، body size، وZod validation قبل العمل.</li>
+            <li>الجداول غير متاحة مباشرة لـanon/authenticated.</li>
+            <li>RPCs تربط كل session بـauth.uid ولا تثق في user id من request.</li>
+            <li>Safety identifier hashed بدل UUID خام.</li>
+            <li>لا نخزن provider error details في استجابة المستخدم.</li>
+            <li>Partial unique index يحمي من parallel sessions حتى لو أخطأ التطبيق.</li>
+            <li>كل usage values لها non-negative validation في route والداتا.</li>
+            <li>Test/production secrets تُختار server-side ولا تستخدم في browser.</li>
+          </ul>
+          <h3>Browser client وServer client وAdmin client</h3>
+          <div class="grid-3">
+            <div class="card">
+              <h4>Browser</h4>
+              <p>publishable key + user session، يخضع للصلاحيات وRLS/RPC grants.</p>
+            </div>
+            <div class="card">
+              <h4>Server</h4>
+              <p>نفس user identity من cookies؛ مناسب لroute يعمل باسم المستخدم.</p>
+            </div>
+            <div class="card">
+              <h4>Admin</h4>
+              <p>
+                secret/service role ويتجاوز القيود؛ ليس مستخدمًا في voice request
+                العادي.
+              </p>
+            </div>
+          </div>
+          <div class="callout danger">
+            <strong>قاعدة تحفظها</strong>
+            وجود الكود على “السيرفر” لا يعني تلقائيًا استخدام admin. لو العملية تخص
+            المستخدم وتريد ownership checks، استخدم server client بهوية المستخدم. استخدم
+            admin فقط لعملية موثوقة تحتاج فعلًا تجاوز RLS.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="types-testing"
+        >
+          <span class="chapter-number">19</span>
+          <h2>Types، Runtime validation، والاختبارات</h2>
+          <h3>TypeScript ليس validation للشبكة</h3>
+          <p>
+            type يختفي وقت التشغيل. لذلك response من backend يمر على
+            <code>isStartVoiceSessionResponse</code>، وrequest داخل الراوت يمر على Zod،
+            وSDP answer يُفحص. كل boundary خارجي يحتاج runtime validation.
+          </p>
+          <h3>لماذا أنواع events أغلبها optional؟</h3>
+          <p>
+            union الكامل لكل OpenAI events سيكون كبيرًا. التنفيذ يعرف subset يحتاجه،
+            لذلك النوع tolerant والـhandler يفحص الحقول قبل استخدامها. هذا اختيار
+            pragmatic، ويمكن لاحقًا تحويله إلى discriminated union أقوى.
+          </p>
+          <h3>لماذا اختبار <code>usage.ts</code> سهل؟</h3>
+          <p>
+            لأنه pure function: نفس المدخلات تعطي نفس المخرجات ولا تعتمد على DOM أو
+            network. فصل الحساب عن hook يحول logic مهم إلى وحدة رخيصة الاختبار.
+          </p>
+          <h3>هرم الاختبار المناسب للميزة</h3>
+          <ol>
+            <li>
+              <strong>Unit:</strong> usage، formatDuration، event transformations.
+            </li>
+            <li>
+              <strong>Database integration:</strong> start متوازٍ، finalize مكرر، stale
+              recovery.
+            </li>
+            <li>
+              <strong>Route integration:</strong> auth، invalid SDP، provider failure
+              compensation.
+            </li>
+            <li>
+              <strong>Browser E2E:</strong> mic permission mock، navigation cleanup،
+              status rendering.
+            </li>
+            <li>
+              <strong>Manual real-device:</strong> صوت حقيقي، مقاطعة، network drop،
+              mobile background.
+            </li>
+          </ol>
+          <div class="callout warn">
+            <strong>ما تحقق حاليًا</strong>
+            TypeScript، unit tests الحالية، production build، routes، middleware،
+            ونشر/قراءة test database. ما زال من المفيد إضافة automated WebRTC mocks وSQL
+            concurrency tests قبل production واسع.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="rebuild"
+        >
+          <span class="chapter-number">20</span>
+          <h2>كيف تعيد بناء Feature مشابهة من الصفر؟</h2>
+          <p>
+            لا تبدأ بـ500 سطر hook. ابنها كطبقات صغيرة، وكل مرحلة لها proof أنها تعمل:
+          </p>
+          <div class="timeline">
+            <div class="step">
+              <b>1. اكتب state machine:</b> الحالات، الأحداث، والانتقالات قبل UI.
+            </div>
+            <div class="step">
+              <b>2. صمم invariants:</b> جلسة واحدة، quota equation، final states.
+            </div>
+            <div class="step">
+              <b>3. ابن DB transaction:</b> start وfinalize مع locking واختبرهما وحدهما.
+            </div>
+            <div class="step">
+              <b>4. ابن provider adapter:</b> config، timeout، typed error، secret
+              boundary.
+            </div>
+            <div class="step">
+              <b>5. ابن route:</b> validate → auth → reserve → provider → compensate.
+            </div>
+            <div class="step">
+              <b>6. ابن WebRTC client:</b> mic → peer → tracks → data channel → SDP.
+            </div>
+            <div class="step">
+              <b>7. أضف events تدريجيًا:</b> session أولًا، ثم transcript، ثم usage، ثم
+              controls.
+            </div>
+            <div class="step">
+              <b>8. أضف cleanup:</b> normal end، error، unmount، hard exit.
+            </div>
+            <div class="step">
+              <b>9. أضف recovery:</b> لا تعتمد على أن client سيخبرك دائمًا.
+            </div>
+            <div class="step">
+              <b>10. اختبر الفشل:</b> اقطع كل سهم في sequence diagram واسأل ماذا يبقى.
+            </div>
+          </div>
+          <h3>الأسئلة الأربعة التي تسألها في أي realtime system</h3>
+          <ol>
+            <li>
+              <strong>من مصدر الحقيقة؟</strong> للـquota هي DB، للصوت الحي هو peer
+              connection.
+            </li>
+            <li>
+              <strong>ماذا لو تكرر الطلب؟</strong> احتج idempotency أو unique
+              constraint.
+            </li>
+            <li>
+              <strong>ماذا لو مات الطرف دون رسالة؟</strong>
+              heartbeat/lease/timeout/reconciliation.
+            </li>
+            <li>
+              <strong>ماذا لو حدث طلبان معًا؟</strong> transaction/lock/atomic
+              update/constraint.
+            </li>
+          </ol>
+          <div class="callout good">
+            <strong>الثقة لا تأتي من كتابة كل syntax من الذاكرة</strong>
+            الثقة الهندسية أن تعرف أين تضع المسؤولية، ما invariant الذي تحميه، ما
+            failure mode المتوقع، وكيف تثبت صحة الحل. الـsyntax يمكن مراجعته؛ التصميم هو
+            المهارة التي تنتقل معك من مشروع لآخر.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="first-real-session"
+        >
+          <span class="chapter-number">21</span>
+          <h2>تشريح أول جلسة حقيقية — من الـrow إلى القصة الكاملة</h2>
+          <p>
+            هذا القسم ليس بيانات افتراضية. إنه قراءة لأحدث session ناجحة ظهرت في
+            <code>testingrestore</code>. حُذفت identifiers الداخلية من العرض لأنها لا
+            تضيف معنى تعليميًا، واحتفظنا بالقيم التي تشرح سلوك النظام.
+          </p>
+          <div class="grid-3">
+            <div class="card">
+              <h3>الحالة</h3>
+              <p>
+                <span class="lime">completed</span><br />end reason:
+                <code>user_hangup</code>
+              </p>
+            </div>
+            <div class="card">
+              <h3>الإعداد</h3>
+              <p>
+                <code>gpt-realtime-2.1</code><br />voice: <code>marin</code> · language:
+                <code>de</code>
+              </p>
+            </div>
+            <div class="card">
+              <h3>المدة</h3>
+              <p>300 ثانية محجوزة<br /><strong>37 ثانية</strong> محاسبة فعلية</p>
+            </div>
+          </div>
+
+          <h3>1) Timeline: ماذا تقول الـtimestamps؟</h3>
+          <table class="sequence">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الحقل</th>
+                <th>القيمة UTC</th>
+                <th>المعنى</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>01</td>
+                <td>created_at</td>
+                <td>01:55:55.306</td>
+                <td>تم الحجز وإنشاء DB session بحالة created.</td>
+              </tr>
+              <tr>
+                <td>02</td>
+                <td>started_at</td>
+                <td>01:55:58.176</td>
+                <td>وصل session.created وتم تفعيل السجل بعد نحو 2.87 ثانية setup.</td>
+              </tr>
+              <tr>
+                <td>03</td>
+                <td>last_heartbeat_at</td>
+                <td>01:56:28.306</td>
+                <td>المتصفح كان حيًا بعد نحو 30.13 ثانية من البداية.</td>
+              </tr>
+              <tr>
+                <td>04</td>
+                <td>ended_at</td>
+                <td>01:56:35.927</td>
+                <td>ضغط المستخدم End بعد نحو 37.75 ثانية active.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            دالة finalize تستخدم <code>FLOOR</code> للفارق بالثواني، لذلك
+            <code>37.75</code> أصبحت <code>charged_seconds = 37</code>. هذه ليست قيمة
+            قادمة من عداد React؛ الداتا بيز أعادت حسابها من timestamps الخاصة بها.
+          </p>
+          <div class="formula">
+            charged = floor(ended_at - started_at) = floor(37.75) = 37 seconds
+          </div>
+          <div class="callout warn">
+            <strong>قرار rounding له أثر</strong>
+            استخدام FLOOR بسيط ومريح للمستخدم، لكنه قد يهدي أجزاء الثانية في كل جلسة. لو
+            صار القياس المالي شديد الدقة يمكن استخدام milliseconds أو CEIL حسب سياسة
+            المنتج. المهم أن يكون القرار مقصودًا، لا حادثًا.
+          </div>
+
+          <h3>2) Reservation accounting: أين ذهبت الـ300 ثانية؟</h3>
+          <p>قبل الجلسة كان الرصيد 300. عند start حُجز المتاح كله:</p>
+          <div class="formula">
+            during call: granted 300 - used 0 - reserved 300 = available 0
+          </div>
+          <p>عند finalize استهلكنا 37 وحررنا الحجز كاملًا:</p>
+          <div class="formula">
+            after call: granted 300 - used 37 - reserved 0 = remaining 263
+          </div>
+          <p>
+            القراءة الحالية من <code>voice_quotas</code> أكدت القيم:
+            <code>granted = 300</code>، <code>used = 37</code>،
+            <code>reserved = 0</code>. هذا يثبت أن start/finalize لم يحفظا session فقط؛
+            بل حافظا أيضًا على invariant الرصيد.
+          </p>
+
+          <h3>3) Token accounting: فك الأرقام بدل النظر إليها ككتلة</h3>
+          <table class="sequence">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الفئة</th>
+                <th>القيمة</th>
+                <th>العلاقة الحسابية</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>01</td>
+                <td>Input text</td>
+                <td>513</td>
+                <td>تعليمات وسياق ونصوص داخلة للموديل.</td>
+              </tr>
+              <tr>
+                <td>02</td>
+                <td>Input audio</td>
+                <td>106</td>
+                <td>تمثيل الصوت الداخل كـaudio tokens.</td>
+              </tr>
+              <tr>
+                <td>03</td>
+                <td>Total input</td>
+                <td>619</td>
+                <td><code>513 + 106 = 619</code>.</td>
+              </tr>
+              <tr>
+                <td>04</td>
+                <td>Cached input text</td>
+                <td>128</td>
+                <td>جزء من input text تمت خدمته من cache.</td>
+              </tr>
+              <tr>
+                <td>05</td>
+                <td>Cached input audio</td>
+                <td>0</td>
+                <td>لم يظهر audio input cached في هذه الجلسة.</td>
+              </tr>
+              <tr>
+                <td>06</td>
+                <td>Output text</td>
+                <td>196</td>
+                <td>التمثيل النصي لمخرجات الردود.</td>
+              </tr>
+              <tr>
+                <td>07</td>
+                <td>Output audio</td>
+                <td>350</td>
+                <td>الصوت الذي أنتجه المدرس.</td>
+              </tr>
+              <tr>
+                <td>08</td>
+                <td>Total output</td>
+                <td>546</td>
+                <td><code>196 + 350 = 546</code>.</td>
+              </tr>
+              <tr>
+                <td>09</td>
+                <td>Grand total</td>
+                <td>1165</td>
+                <td><code>619 + 546 = 1165</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="callout good">
+            <strong>الـcached tokens ليست إضافة فوق input</strong>
+            الـ128 cached tokens subset داخل الـ619 input tokens، وليست
+            <code>619 + 128</code>. نخزن التفصيل لأن سعر cached input قد يختلف، لا لأننا
+            نريد مضاعفة الإجمالي.
+          </div>
+          <p>
+            من الطبيعي هنا أن تكون audio output tokens أكثر من output text tokens؛ الصوت
+            له tokenization وتمثيل مختلفان. لا تقارن “كلمة” بـ“audio token” كأنهما نفس
+            الوحدة اللغوية.
+          </p>
+
+          <h3>4) Transcript الحقيقي</h3>
+          <div class="timeline">
+            <div class="step"><b>المستخدم:</b> Hallo?</div>
+            <div class="step">
+              <b>المدرس:</b> Hallo! Schön, dass du da bist. Wie geht es dir heute?
+            </div>
+            <div class="step"><b>المستخدم:</b> Es geht mir gut und bei dir?</div>
+            <div class="step">
+              <b>المدرس:</b> Mir geht’s auch gut, danke! Was hast du heute vor, oder was
+              hast du schon gemacht?
+            </div>
+            <div class="step"><b>المستخدم:</b> Ich weiß nicht, aber du?</div>
+            <div class="step">
+              <b>المدرس:</b> Ich habe heute ein paar Gespräche und ich freue mich auf
+              deins. Wenn du magst, können wir über etwas Einfaches sprechen, zum
+              Beispiel Essen,
+            </div>
+          </div>
+          <p>
+            لدينا 6 entries: ثلاثة أدوار للمستخدم وثلاثة للمدرس. كل entry احتفظت بـrole
+            ووقت الإنشاء وitem id في JSONB. <code>transcription_seconds = 6.804</code>
+            يعني مجموع فترات كلام المستخدم التي قسناها بين VAD speech-started و
+            speech-stopped؛ لا يعني أن الجلسة كلها استمرت 6.804 ثانية.
+          </p>
+          <div class="formula">
+            session wall time ≈ 37.75s · detected user speech = 6.804s
+          </div>
+          <p>
+            آخر رد ينتهي بفاصلة. السجل يثبت أن هذا هو transcript الذي استلمه التطبيق؛
+            لكنه وحده لا يثبت هل السبب مقاطعة أو truncation أو صياغة من الموديل. هذه
+            قاعدة observability مهمة: <strong>فرّق بين ما تراه وما تستنتجه</strong>.
+          </p>
+
+          <h3>5) لماذا <code>transcription_model = null</code> رغم وجود transcript؟</h3>
+          <p>
+            هذا لا يعني أن transcription لم تعمل؛ الـ6 entries نفسها دليل أنها عملت.
+            الكود يمرر model إلى activate فقط إن وجده في المسار
+            <code>event.session.audio.input.transcription.model</code> داخل snapshot
+            القادم مع <code>session.created</code>. في هذه الجلسة لم تصل/تُقرأ القيمة من
+            ذلك المسار، فبقي العمود null.
+          </p>
+          <div class="callout">
+            <strong>الدرس التصميمي</strong>
+            Feature behavior وtelemetry metadata شيئان منفصلان. يمكن للخدمة أن تعمل
+            بينما خانة observability ناقصة. لو نريد العمود مضمونًا، يمكن للـbackend
+            إرجاع transcription model الذي أرسله أصلًا، أو تسجيله عند start بدل الاعتماد
+            فقط على provider snapshot.
+          </div>
+
+          <h3>6) ماذا أثبتت هذه الجلسة؟</h3>
+          <ul class="checklist">
+            <li>SDP/WebRTC وData Channel وصوت Realtime عملوا في جلسة فعلية.</li>
+            <li>Semantic VAD أنتج turns وtranscripts للمستخدم والمدرس.</li>
+            <li>
+              usage تراكم عبر عدة <code>response.done</code> ووصل للتقسيمات الصحيحة.
+            </li>
+            <li>heartbeat وصل أثناء الجلسة ولم تبق session عالقة.</li>
+            <li>user_hangup مر عبر finalize وحوّل active إلى completed.</li>
+            <li>حُسب 37 ثانية فقط وتحررت 263 ثانية للمحاولة التالية.</li>
+          </ul>
+        </section>
+
+        <section
+          class="chapter"
+          id="limitations"
+        >
+          <span class="chapter-number">22</span>
+          <h2>حدود النسخة الحالية وما الذي نطوره لاحقًا؟</h2>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Sideband server connection</h4>
+              <p>
+                حاليًا backend ينتهي بعد SDP. sideband يسمح بمراقبة events وأدوات خاصة
+                على السيرفر.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Turns table أو streaming persistence</h4>
+              <p>
+                يحفظ transcript تدريجيًا ويمنع فقده في crash، لكنه يزيد writes والتعقيد.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Personalization</h4>
+              <p>ربط instructions بالمستوى والكلمات المستهدفة والأخطاء السابقة.</p>
+            </div>
+            <div class="card">
+              <h4>Function calling</h4>
+              <p>
+                أدوات لحفظ خطأ، اقتراح كلمة، أو إنشاء مراجعة، مع authorization
+                server-side.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Cost ledger</h4>
+              <p>
+                تسعير/version لكل model وتحويل token telemetry إلى cost estimates قابلة
+                للمراجعة.
+              </p>
+            </div>
+            <div class="card">
+              <h4>Observability</h4>
+              <p>
+                request ids، latency stages، failure rate، stale recovery count،
+                dashboards وتنبيهات.
+              </p>
+            </div>
+          </div>
+          <p>
+            المهم أن التطوير التالي يبنى فوق boundaries الحالية: adapter يتغير دون UI،
+            repository يتوسع دون تسريب SQL للـcomponents، وRPC جديدة تحمي invariants بدل
+            فتح الجداول.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="quiz"
+        >
+          <span class="chapter-number">23</span>
+          <h2>اختبار الثقة: جاوب قبل فتح الإجابة</h2>
+          <details>
+            <summary>
+              1. لماذا لا نعتبر نجاح POST إلى /api/voice/session دليل أن الجلسة active؟
+            </summary>
+            <p>
+              لأن نجاح SDP exchange يعني أن التفاوض بدأ، أما الجاهزية الفعلية فتؤكدها
+              OpenAI بحدث <code>session.created</code> على Data Channel. عندها فقط ننادي
+              activate RPC.
+            </p>
+          </details>
+          <details>
+            <summary>
+              2. لماذا reserved_seconds موجود بدل زيادة used_seconds في start؟
+            </summary>
+            <p>
+              لمنع الإنفاق المزدوج أثناء الجلسة دون اعتبار كل الحجز مستهلكًا. عند
+              finalize ننقل الوقت الفعلي إلى used ونحرر باقي الحجز.
+            </p>
+          </details>
+          <details>
+            <summary>3. لماذا unique partial index مهم رغم وجود IF EXISTS؟</summary>
+            <p>
+              لأن طلبين متزامنين قد يتجاوزان check قبل أن يكتب أحدهما. الـconstraint آخر
+              خط دفاع ذري داخل الداتا.
+            </p>
+          </details>
+          <details>
+            <summary>4. لماذا نستخدم ref للـPeerConnection وstate للـstatus؟</summary>
+            <p>
+              الـpeer مورد mutable لا يحتاج render ويجب أن يحتفظ بنفس identity.
+              الـstatus يحدد ما تعرضه الواجهة ولذلك يحتاج render.
+            </p>
+          </details>
+          <details>
+            <summary>5. ماذا يحدث لو انقطع الإنترنت قبل وصول finalize؟</summary>
+            <p>
+              keepalive قد يفشل، لكن heartbeat يتوقف. عند get remaining أو start لاحقًا
+              تشغّل DB recovery وتحاسب حتى آخر heartbeat وتحرر الحجز.
+            </p>
+          </details>
+          <details>
+            <summary>6. لماذا finalize آمنة لو نُوديت مرتين؟</summary>
+            <p>
+              تقفل الصف وتفحص status. لو نهائية تعيد charged/remaining الحاليين بـearly
+              return ولا تنفذ updates المحاسبية مرة أخرى.
+            </p>
+          </details>
+          <details>
+            <summary>7. هل Server Supabase client هو Admin client؟</summary>
+            <p>
+              لا. Server client يحمل user session من cookies ويعمل باسم المستخدم. Admin
+              يحمل secret/service role ويتجاوز RLS، ولا نحتاجه في flow الصوت العادي.
+            </p>
+          </details>
+          <details>
+            <summary>8. لماذا Data Channel لا يحمل الصوت؟</summary>
+            <p>
+              لأن media tracks في WebRTC مصممة للصوت والتعامل مع ظروف الشبكة. Data
+              Channel يحمل JSON control events والmetadata.
+            </p>
+          </details>
+          <details>
+            <summary>9. ما فائدة AbortController مرتين في النظام؟</summary>
+            <p>
+              في browser يلغي request عند cleanup. في provider adapter يفرض timeout 20
+              ثانية على OpenAI حتى لا يظل backend معلقًا.
+            </p>
+          </details>
+          <details>
+            <summary>
+              10. لو أردت استمرار المكالمة بين الصفحات، ما أول تغيير معماري؟
+            </summary>
+            <p>
+              ترفع ownership للاتصال من page hook إلى provider أعلى من route content أو
+              global session manager، ثم تجعل AppShell يعرض controls. عندها لا يجب أن
+              يعمل unmount للصفحة كـabandon.
+            </p>
+          </details>
+        </section>
+
+        <section
+          class="chapter"
+          id="glossary"
+        >
+          <span class="chapter-number">24</span>
+          <h2>قاموس سريع</h2>
+          <div class="grid-2">
+            <div class="card">
+              <strong>SDP</strong>
+              <p>وصف قدرات وبيانات التفاوض، وليس stream الصوت نفسه.</p>
+            </div>
+            <div class="card">
+              <strong>ICE Candidate</strong>
+              <p>مسار شبكة محتمل يستطيع peer استخدامه للاتصال.</p>
+            </div>
+            <div class="card">
+              <strong>PeerConnection</strong>
+              <p>كائن المتصفح الذي يدير تفاوض واتصال WebRTC.</p>
+            </div>
+            <div class="card">
+              <strong>MediaStreamTrack</strong>
+              <p>مسار صوت أو فيديو؛ هنا track الميكروفون.</p>
+            </div>
+            <div class="card">
+              <strong>Data Channel</strong>
+              <p>قناة بيانات ثنائية الاتجاه داخل WebRTC.</p>
+            </div>
+            <div class="card">
+              <strong>VAD</strong>
+              <p>اكتشاف بداية ونهاية كلام المستخدم.</p>
+            </div>
+            <div class="card">
+              <strong>RPC</strong>
+              <p>استدعاء function في Postgres كعملية domain واحدة.</p>
+            </div>
+            <div class="card">
+              <strong>RLS</strong>
+              <p>سياسات تحدد rows التي يستطيع role الوصول إليها.</p>
+            </div>
+            <div class="card">
+              <strong>Idempotent</strong>
+              <p>تكرار العملية لا يضاعف أثرها.</p>
+            </div>
+            <div class="card">
+              <strong>Compensation</strong>
+              <p>عملية عكسية تصلح أثر خطوة نجحت قبل فشل خطوة لاحقة.</p>
+            </div>
+            <div class="card">
+              <strong>Heartbeat</strong>
+              <p>إشارة دورية أن client ما زال حيًا.</p>
+            </div>
+            <div class="card">
+              <strong>Lease</strong>
+              <p>ملكية مؤقتة تنتهي إن لم تُجدد؛ reservation لدينا تشبهها.</p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="sources"
+        >
+          <span class="chapter-number">25</span>
+          <h2>المراجع والملفات التي تفتحها أثناء المراجعة</h2>
+          <h3>OpenAI Docs الرسمية</h3>
+          <ul class="source-list">
+            <li>
+              <a
+                href="https://developers.openai.com/api/docs/guides/voice-webrtc?voice-api=realtime"
+                >WebRTC connection guide</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://developers.openai.com/api/docs/guides/realtime-conversations"
+                >Realtime conversations and lifecycle events</a
+              >
+            </li>
+            <li>
+              <a href="https://developers.openai.com/api/docs/guides/realtime-vad"
+                >Voice activity detection and Semantic VAD</a
+              >
+            </li>
+          </ul>
+          <h3>كود Wortweg</h3>
+          <ul class="source-list">
+            <li>
+              <a href="../features/voice/use-voice-session.ts"
+                >use-voice-session.ts — orchestration الكامل</a
+              >
+            </li>
+            <li>
+              <a href="../features/voice/openai-realtime.ts"
+                >openai-realtime.ts — provider adapter</a
+              >
+            </li>
+            <li>
+              <a href="../app/api/voice/session/route.ts"
+                >session route — البداية والحجز والتعويض</a
+              >
+            </li>
+            <li>
+              <a href="../features/voice/voice-repository.ts"
+                >voice-repository.ts — data access facade</a
+              >
+            </li>
+            <li>
+              <a href="../supabase/migrations/20261130203459_Voice_chat.sql"
+                >Voice_chat.sql — schema والـRPCs الأساسية</a
+              >
+            </li>
+            <li>
+              <a
+                href="../supabase/migrations/20261201000000_recover_stale_voice_sessions.sql"
+                >recovery migration — heartbeat</a
+              >
+            </li>
+            <li>
+              <a
+                href="../supabase/migrations/20261201001000_reconcile_existing_voice_sessions.sql"
+                >reconciliation migration — إصلاح الترتيب والبيانات القديمة</a
+              >
+            </li>
+          </ul>
+          <div class="callout good">
+            <strong>آخر تمرين</strong>
+            افتح <code>use-voice-session.ts</code> وارسم بجوار كل function: من يناديها؟
+            ما state التي تقرأها؟ ما side effects؟ وما cleanup المقابل؟ بعدها افتح
+            <code>start_voice_session</code> و<code>finalize_voice_session</code> واشرح
+            الـinvariant الذي يحميه كل check. لو فعلت ذلك، أنت لا “تملك كودًا” فقط—أنت
+            تملك فهمًا تستطيع نقله إلى feature جديدة.
+          </div>
+        </section>
+
+        <footer class="footer">
+          Wortweg Realtime Voice Engineering Guide · مبني من التنفيذ الفعلي · 2026
+        </footer>
+      </main>
+
+      <aside
+        class="sidebar"
+        aria-label="فهرس الدليل"
+      >
+        <div class="brand">Wortweg Voice</div>
+        <p class="small">دليل قراءة لمدة ساعة</p>
+        <ol>
+          <li><a href="#how-to-read">كيف تستخدم الدليل؟</a></li>
+          <li><a href="#problem">المشكلة والمتطلبات</a></li>
+          <li><a href="#transport">HTTP وWebRTC وSDP</a></li>
+          <li><a href="#realtime-model">نموذج OpenAI Realtime</a></li>
+          <li><a href="#architecture">الملفات والـpatterns</a></li>
+          <li><a href="#state-machines">State Machines</a></li>
+          <li><a href="#start-sequence">رحلة Talk now</a></li>
+          <li><a href="#react-hook">React hook والـrefs</a></li>
+          <li><a href="#events">Event dispatcher</a></li>
+          <li><a href="#controls-cleanup">Controls وCleanup</a></li>
+          <li><a href="#backend">Backend route</a></li>
+          <li><a href="#openai-adapter">OpenAI adapter</a></li>
+          <li><a href="#data-model">Data model</a></li>
+          <li><a href="#rpc-security">RLS وPrivileges</a></li>
+          <li><a href="#rpcs">كل الـRPCs</a></li>
+          <li><a href="#sql-language">PL/pgSQL والـlocking</a></li>
+          <li><a href="#recovery">Heartbeat وRecovery</a></li>
+          <li><a href="#failure-matrix">مصفوفة الفشل</a></li>
+          <li><a href="#security">Security review</a></li>
+          <li><a href="#types-testing">Types والاختبارات</a></li>
+          <li><a href="#rebuild">إعادة البناء من الصفر</a></li>
+          <li><a href="#first-real-session">أول جلسة حقيقية</a></li>
+          <li><a href="#limitations">التطوير القادم</a></li>
+          <li><a href="#quiz">اختبار الفهم</a></li>
+          <li><a href="#glossary">القاموس</a></li>
+          <li><a href="#sources">المراجع</a></li>
+        </ol>
+      </aside>
+    </div>
+
+    <script>
+      (function () {
+        var progress = document.getElementById("reading-progress");
+        function updateProgress() {
+          var scrollable = document.documentElement.scrollHeight - window.innerHeight;
+          var ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+          progress.style.width = Math.min(100, Math.max(0, ratio * 100)) + "%";
+        }
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        window.addEventListener("resize", updateProgress);
+        updateProgress();
+      })();
+    </script>
+  </body>
+</html>

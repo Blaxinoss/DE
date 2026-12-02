@@ -31,8 +31,18 @@ export async function updateSession(request: NextRequest) {
   const isAuthenticated = Boolean(data?.claims);
   const pathname = request.nextUrl.pathname;
   const isAuthCallback = pathname.startsWith("/auth/");
+  const isApiRoute = pathname.startsWith("/api/");
 
   if (!isAuthenticated && !publicPaths.has(pathname) && !isAuthCallback) {
+    if (isApiRoute) {
+      const unauthorized = NextResponse.json(
+        { error: "Your session expired. Please sign in again." },
+        { status: 401 },
+      );
+      response.cookies.getAll().forEach((cookie) => unauthorized.cookies.set(cookie));
+      return unauthorized;
+    }
+
     return redirectWithCookies(request, response, "/");
   }
 

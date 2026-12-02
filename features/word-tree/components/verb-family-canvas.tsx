@@ -10,15 +10,13 @@ import {
   Panel,
   Position,
   ReactFlow,
-  useEdgesState,
-  useNodesState,
   useReactFlow,
   type Edge,
   type Node,
   type NodeProps,
 } from "@xyflow/react";
 import { GitBranch, LockKeyhole, Search, UnlockKeyhole, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { VerbFamily, VerbFamilyNode } from "@/features/word-tree/types";
 
 export type FamilyCanvasView = "structure" | "overview";
@@ -29,7 +27,7 @@ type VerbNodeData = {
 
 type VerbFlowNode = Node<VerbNodeData, "verb">;
 
-const nodeTypes = { verb: VerbCanvasNode };
+const nodeTypes = { verb: memo(VerbCanvasNode) };
 
 export function VerbFamilyCanvas({
   family,
@@ -80,24 +78,14 @@ function InteractiveCanvas({
   compact?: boolean;
   searchable?: boolean;
 }) {
-  const [nodes, setNodes, onNodesChange] = useNodesState<VerbFlowNode>(model.nodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState(model.edges);
-
-  useEffect(() => {
-    setNodes(model.nodes);
-    setEdges(model.edges);
-  }, [model, setEdges, setNodes]);
-
   return (
     <div
       className={`${compact ? "h-[58vh] min-h-[520px] sm:h-[66vh] sm:min-h-[620px]" : "h-[78vh] min-h-[680px]"} overflow-hidden rounded-2xl border border-[#30445f] bg-[#09111c] shadow-[inset_0_0_70px_rgba(34,54,82,.22)]`}
     >
       <ReactFlow<VerbFlowNode, Edge>
-        nodes={nodes}
-        edges={edges}
+        defaultNodes={model.nodes}
+        defaultEdges={model.edges}
         nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
         onNodeClick={(_, node) => onSelect(node.id)}
         nodesConnectable={false}
         edgesReconnectable={false}
@@ -108,6 +96,7 @@ function InteractiveCanvas({
         maxZoom={1.8}
         colorMode="dark"
       >
+        <FlowModelSync model={model} />
         <Background
           variant={BackgroundVariant.Dots}
           color="#3d587b"
@@ -115,7 +104,7 @@ function InteractiveCanvas({
           size={1.35}
         />
         <Panel position="top-left">
-          <div className="flex flex-wrap gap-2 rounded-xl border border-[#34465d] bg-[#0b131f]/92 p-2 text-[10px] font-black uppercase tracking-[0.1em] shadow-xl backdrop-blur">
+          <div className="flex flex-wrap gap-2 rounded-xl border border-[#34465d] bg-[#0b131f]/92 p-1 text-[9px] font-black uppercase tracking-[0.1em] shadow-xl backdrop-blur">
             <LegendItem
               color="#7188e8"
               label="Family root"
@@ -137,7 +126,7 @@ function InteractiveCanvas({
         </Panel>
         {searchable && (
           <CanvasSearch
-            nodes={nodes}
+            nodes={model.nodes}
             onSelect={onSelect}
           />
         )}
@@ -152,11 +141,23 @@ function InteractiveCanvas({
                 : "#59697d"
           }
           maskColor="rgba(2, 6, 12, 0.76)"
+          nodeBorderRadius={25}
         />
         <Controls showInteractive={false} />
       </ReactFlow>
     </div>
   );
+}
+
+function FlowModelSync({ model }: { model: { nodes: VerbFlowNode[]; edges: Edge[] } }) {
+  const { setEdges, setNodes } = useReactFlow<VerbFlowNode, Edge>();
+
+  useEffect(() => {
+    setNodes(model.nodes);
+    setEdges(model.edges);
+  }, [model, setEdges, setNodes]);
+
+  return null;
 }
 
 function CanvasSearch({
@@ -188,17 +189,24 @@ function CanvasSearch({
     if (!node) return;
 
     setNodes((current) =>
-      current.map((item) => ({ ...item, selected: item.id === nodeId })),
+      current.map((item) => ({
+        ...item,
+        selected: item.id === nodeId,
+      })),
     );
+
     onSelect(nodeId);
     setQuery(node.data.verb.lemma);
     setOpen(false);
-    void fitView({
-      nodes: [node],
-      duration: 650,
-      padding: 1.4,
-      minZoom: 1.05,
-      maxZoom: 1.35,
+
+    requestAnimationFrame(() => {
+      void fitView({
+        nodes: [{ id: nodeId }],
+        duration: 650,
+        padding: 1.4,
+        minZoom: 1.05,
+        maxZoom: 1.35,
+      });
     });
   };
 

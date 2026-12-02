@@ -26,6 +26,10 @@ Supabase project. They require `TEST_PUBLIC_SUPABASE_URL`,
 The integration-test guard refuses to run when the test project URL or secret
 matches the application project.
 
+If the application variables intentionally point at the disposable test project,
+set `TEST_ALLOW_APPLICATION_PROJECT=true` only for that test command. Never use
+this override with a production project.
+
 The starter-pack integration test expects the current pack entries to exist in
 the test project's `global_lexicon`. Validate and seed that project first:
 

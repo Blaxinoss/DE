@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wortweg — دليل بناء ميزة شجرة الأفعال</title>
+    <style>
+      :root {
+        --bg: #07101b;
+        --panel: #0d1826;
+        --panel-2: #122136;
+        --ink: #f3f6fb;
+        --soft: #c4cedd;
+        --muted: #8d9bb0;
+        --line: #263b56;
+        --blue: #91a8f7;
+        --blue-2: #7188e8;
+        --lime: #b9df72;
+        --gold: #e3c378;
+        --red: #ff9387;
+        --cyan: #74d4d2;
+      }
+
+      * { box-sizing: border-box; }
+
+      html { background: var(--bg); }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 10% 0%, rgba(113, 136, 232, .14), transparent 28rem),
+          var(--bg);
+        font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+        line-height: 1.75;
+        font-size: 15px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      main { max-width: 1060px; margin: auto; padding: 44px; }
+
+      .cover {
+        min-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        padding: 70px;
+        background:
+          linear-gradient(140deg, rgba(113,136,232,.18), transparent 46%),
+          linear-gradient(340deg, rgba(185,223,114,.1), transparent 42%),
+          #0a1421;
+      }
+
+      .cover::after {
+        content: "";
+        position: absolute;
+        width: 420px;
+        height: 420px;
+        left: -190px;
+        bottom: -220px;
+        border: 2px solid rgba(145,168,247,.2);
+        border-radius: 50%;
+        box-shadow: 0 0 0 54px rgba(145,168,247,.035), 0 0 0 108px rgba(145,168,247,.025);
+      }
+
+      .eyebrow {
+        color: var(--lime);
+        font-weight: 800;
+        letter-spacing: .14em;
+        text-transform: uppercase;
+        font-size: 12px;
+      }
+
+      h1 { font-size: 52px; line-height: 1.15; margin: 18px 0; letter-spacing: -.035em; }
+      h2 { font-size: 31px; line-height: 1.35; margin: 0 0 22px; letter-spacing: -.02em; }
+      h3 { font-size: 21px; margin: 28px 0 10px; color: var(--blue); }
+      h4 { font-size: 16px; margin: 20px 0 8px; color: var(--lime); }
+      p { margin: 8px 0 14px; color: var(--soft); }
+      strong { color: var(--ink); }
+      a { color: var(--blue); text-decoration: none; }
+
+      .lead { font-size: 21px; color: var(--soft); max-width: 760px; }
+      .meta { margin-top: 45px; color: var(--muted); font-size: 13px; }
+      .accent { color: var(--lime); }
+      .blue { color: var(--blue); }
+      .gold { color: var(--gold); }
+      .danger { color: var(--red); }
+
+      .chapter {
+        margin-top: 34px;
+        padding: 34px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: rgba(13, 24, 38, .94);
+        break-inside: avoid-page;
+      }
+
+      .new-page { break-before: page; }
+      .keep { break-inside: avoid; }
+
+      .toc {
+        columns: 2;
+        column-gap: 44px;
+        padding: 0;
+        list-style: none;
+        counter-reset: toc;
+      }
+
+      .toc li { counter-increment: toc; margin: 0 0 10px; break-inside: avoid; }
+      .toc a { display: flex; gap: 10px; color: var(--soft); }
+      .toc a::before { content: counter(toc, decimal-leading-zero); color: var(--lime); font-weight: 800; }
+
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+
+      .card {
+        padding: 17px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel-2);
+        break-inside: avoid;
+      }
+
+      .card h3, .card h4 { margin-top: 0; }
+      .card p:last-child { margin-bottom: 0; }
+
+      .callout {
+        padding: 18px 20px;
+        margin: 18px 0;
+        border-right: 4px solid var(--blue);
+        border-radius: 12px;
+        background: rgba(113,136,232,.1);
+        break-inside: avoid;
+      }
+
+      .callout.good { border-color: var(--lime); background: rgba(185,223,114,.08); }
+      .callout.warn { border-color: var(--gold); background: rgba(227,195,120,.08); }
+      .callout.bad { border-color: var(--red); background: rgba(255,147,135,.07); }
+
+      ul, ol { padding-right: 24px; color: var(--soft); }
+      li { margin: 7px 0; }
+
+      table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13px; break-inside: avoid; }
+      th, td { padding: 11px 12px; border: 1px solid var(--line); vertical-align: top; }
+      th { color: var(--blue); background: #101e31; text-align: right; }
+      td { color: var(--soft); background: #0b1623; }
+
+      code { font-family: Consolas, "Cascadia Code", monospace; }
+      :not(pre) > code {
+        direction: ltr;
+        unicode-bidi: isolate;
+        display: inline-block;
+        padding: 1px 6px;
+        border: 1px solid #2c4360;
+        border-radius: 6px;
+        color: #d7e0ff;
+        background: #091421;
+        font-size: .88em;
+      }
+
+      pre {
+        direction: ltr;
+        text-align: left;
+        unicode-bidi: embed;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 15px 0;
+        padding: 17px 19px;
+        border: 1px solid #2a405c;
+        border-radius: 14px;
+        color: #dce5f4;
+        background: #050c14;
+        font-size: 11.4px;
+        line-height: 1.55;
+        break-inside: avoid;
+      }
+
+      .diagram {
+        direction: ltr;
+        text-align: center;
+        margin: 22px 0;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #08121e;
+        break-inside: avoid;
+      }
+
+      .flow { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 8px; }
+      .box {
+        min-width: 128px;
+        max-width: 205px;
+        padding: 12px 14px;
+        border: 1px solid #385270;
+        border-radius: 12px;
+        background: #112033;
+        color: var(--ink);
+        font-weight: 750;
+      }
+      .box small { display: block; color: var(--muted); font-weight: 500; margin-top: 4px; }
+      .arrow { align-self: center; color: var(--lime); font-size: 22px; font-weight: 900; }
+
+      .tree {
+        display: inline-block;
+        text-align: left;
+        white-space: pre;
+        padding: 12px 22px;
+        border-right: 3px solid var(--blue-2);
+        color: var(--soft);
+        font: 700 15px/1.7 Consolas, monospace;
+      }
+
+      .timeline { position: relative; margin: 20px 0 0; padding-right: 27px; }
+      .timeline::before { content: ""; position: absolute; right: 7px; top: 7px; bottom: 8px; width: 2px; background: var(--line); }
+      .event { position: relative; margin: 0 0 20px; }
+      .event::before { content: ""; position: absolute; right: -26px; top: 8px; width: 12px; height: 12px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 0 5px rgba(185,223,114,.1); }
+      .event b { color: var(--ink); }
+
+      .path {
+        direction: ltr;
+        text-align: left;
+        font: 600 12px/1.5 Consolas, monospace;
+        color: var(--cyan);
+        overflow-wrap: anywhere;
+      }
+
+      .pill { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 11px; margin: 2px; }
+
+      .footer-note { text-align: center; color: var(--muted); font-size: 12px; margin: 30px 0 4px; }
+
+      @page { size: A4; margin: 11mm; }
+
+      @media print {
+        body { font-size: 10.5pt; background: var(--bg) !important; }
+        main { max-width: none; padding: 0; }
+        .cover { min-height: 270mm; border-radius: 20px; }
+        .chapter { margin-top: 8mm; padding: 7mm; }
+        h1 { font-size: 38pt; }
+        h2 { font-size: 23pt; }
+        h3 { font-size: 16pt; }
+        pre { font-size: 8pt; }
+        a { color: var(--blue); }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="cover">
+        <div class="eyebrow">Wortweg · Engineering Case Study</div>
+        <h1>من كلمة إلى شبكة معرفة</h1>
+        <p class="lead">
+          الدليل الكامل لبناء ميزة <span class="accent">Verb Tree</span>:
+          من سؤال «إزاي <bdi>annehmen</bdi> مرتبطة بـ<bdi>nehmen</bdi>؟» إلى شجرة متعددة اللغات،
+          آمنة، قابلة للبحث، ومتصلة بمعجم ومعاني المستخدم.
+        </p>
+        <div class="diagram" style="margin-top:36px">
+          <div class="tree">nehmen
+├── annehmen
+├── abnehmen
+└── aufnehmen
+    └── wiederaufnehmen</div>
+        </div>
+        <p class="meta">
+          الإصدار <bdi>v1.2.1</bdi> · commit <bdi>acb0246</bdi> · 27 أكتوبر 2026<br />
+          وثيقة تقنية وتعليمية: القرارات، المحاولات، قاعدة البيانات، الذكاء الاصطناعي، والواجهة.
+        </p>
+      </section>
+
+      <section class="chapter new-page" id="toc">
+        <div class="eyebrow">خريطة الوثيقة</div>
+        <h2>المحتويات</h2>
+        <ol class="toc">
+          <li><a href="#idea">الفكرة الأصلية والقيمة التعليمية</a></li>
+          <li><a href="#problem">المشكلة الحقيقية: الكلمة أم المعنى؟</a></li>
+          <li><a href="#attempts">المحاولات التي ناقشناها ولماذا رفضناها</a></li>
+          <li><a href="#decision">القرار النهائي ونموذج الهوية</a></li>
+          <li><a href="#database">تصميم قاعدة البيانات والقيود</a></li>
+          <li><a href="#cycles">منع الـloops والتحقق من الأب</a></li>
+          <li><a href="#recursive">الـRecursive CTE واسترجاع العائلة</a></li>
+          <li><a href="#forest">استرجاع غابة المستخدم فقط</a></li>
+          <li><a href="#atomic-save">الحفظ الذري من AI إلى Graph</a></li>
+          <li><a href="#ai">عقد Gemini وـverbFamilyPath</a></li>
+          <li><a href="#validation">Zod وحدود الثقة</a></li>
+          <li><a href="#backend">Server Actions وRepository وHydration</a></li>
+          <li><a href="#types">الـTypes التي تصل إلى الواجهة</a></li>
+          <li><a href="#ui">الـDialog والعرضين</a></li>
+          <li><a href="#react-flow">تحويل الشجرة إلى React Flow</a></li>
+          <li><a href="#explorer">الـForest Explorer والبحث</a></li>
+          <li><a href="#languages">الألماني والإنجليزي وPhrasal Verbs</a></li>
+          <li><a href="#rescue">إعادة بناء بيانات المستخدم بأمان</a></li>
+          <li><a href="#security">RLS والصلاحيات وحدود الأمان</a></li>
+          <li><a href="#migrations">تسلسل الـMigrations</a></li>
+          <li><a href="#walkthrough">رحلة كاملة لكلمة واحدة</a></li>
+          <li><a href="#concepts">المفاهيم الجديدة التي تعلمناها</a></li>
+          <li><a href="#files">خريطة الملفات المهمة</a></li>
+          <li><a href="#future">ما الذي نؤجله لما بعد V1؟</a></li>
+        </ol>
+      </section>
+
+      <section class="chapter new-page" id="idea">
+        <div class="eyebrow">01 · البداية</div>
+        <h2>الفكرة الأصلية: لا تعلّم الفعل كجزيرة</h2>
+        <p>
+          البداية لم تكن «نبني Graph Database». البداية كانت سؤالًا تعليميًا بسيطًا:
+          عندما يتعلم المستخدم <bdi>annehmen</bdi>، لماذا لا يرى أنها مبنية على <bdi>nehmen</bdi>،
+          ويكتشف <bdi>abnehmen</bdi> و<bdi>aufnehmen</bdi> و<bdi>übernehmen</bdi>؟
+        </p>
+        <div class="grid-3">
+          <div class="card"><h3>ترابط</h3><p>الكلمة الجديدة ترتبط بمعرفة قديمة بدل أن تُحفظ منفصلة.</p></div>
+          <div class="card"><h3>اكتشاف</h3><p>الكلمات المقفولة تتحول إلى فرص تعلم واضحة داخل نفس العائلة.</p></div>
+          <div class="card"><h3>سياق</h3><p>المستخدم يرى البناء الصرفي والاختلاف الدلالي معًا.</p></div>
+        </div>
+        <div class="callout good">
+          <strong>الـMVP الحقيقي:</strong> اعرض علاقة مفيدة بين أفعال حديثة فعلًا، وميّز ما يملكه المستخدم وما لم يتعلمه بعد. لا نحاول بناء قاموس تاريخي كامل للغة.
+        </div>
+      </section>
+
+      <section class="chapter" id="problem">
+        <div class="eyebrow">02 · العقدة الفكرية</div>
+        <h2>هل العقدة تمثل كلمة أم معنى؟</h2>
+        <p>
+          <bdi>annehmen</bdi> قد تحمل أكثر من معنى: «يقبل»، «يفترض»، أو استعمالات أخرى.
+          لو وضعنا كل معنى كعقدة مستقلة، سنجد أكثر من شجرة لنفس الفعل، وقد نختلف في أب كل معنى.
+          لكن لو دمجنا المعاني كلها في صف واحد، سنكسر ميزة الـ<senseKey> التي تحافظ على الفروق الدلالية.
+        </p>
+        <div class="diagram">
+          <div class="flow">
+            <div class="box">Verb node<small>annehmen · هوية صرفية واحدة</small></div>
+            <span class="arrow">←</span>
+            <div class="box">Sense A<small>accept · يقبل</small></div>
+            <div class="box">Sense B<small>assume · يفترض</small></div>
+          </div>
+        </div>
+        <p>
+          الحل ظهر عندما فصلنا سؤالين: <strong>ما شكل الفعل؟</strong> و<strong>ما معنى هذا الاستعمال؟</strong>
+          الشجرة تجيب عن الأول، والمعجم يجيب عن الثاني.
+        </p>
+      </section>
+
+      <section class="chapter new-page" id="attempts">
+        <div class="eyebrow">03 · مساحة القرارات</div>
+        <h2>المحاولات التي مررنا بها</h2>
+        <table>
+          <thead><tr><th>الفكرة</th><th>ميزتها</th><th>المشكلة</th><th>القرار</th></tr></thead>
+          <tbody>
+            <tr><td><bdi>parent_lemma</bdi> داخل كل sense</td><td>أسرع تعديل</td><td>نفس الفعل بمعانيه ينشئ علاقات مكررة أو متعارضة</td><td class="danger">مرفوض</td></tr>
+            <tr><td>جدول <bdi>lexemes</bdi> كامل وإعادة ربط كل البحث به</td><td>نموذج لغوي نظيف جدًا</td><td>يغيّر كل كويري في المعجم ويكبر Scope الميزة مبكرًا</td><td class="gold">مؤجل</td></tr>
+            <tr><td><bdi>root_id</bdi> فقط</td><td>عرض Flat سهل</td><td>نفقد التسلسل الحقيقي: <bdi>nehmen → aufnehmen → wiederaufnehmen</bdi></td><td class="danger">غير كافٍ</td></tr>
+            <tr><td>معنى واحد فقط لكل فعل</td><td>هوية سهلة</td><td>نضحي بجودة المعجم ونمنع senses مهمة</td><td class="danger">مرفوض</td></tr>
+            <tr><td><bdi>parent_id</bdi> على جدول nodes مستقل</td><td>يحفظ الهرمية ويمكن اشتقاق root وflat view</td><td>يحتاج recursion وحماية من cycles</td><td class="accent">المختار</td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn">
+          أهم درس: لم نحتج «نحل اللغة الألمانية». احتجنا نموذجًا يفصل الهوية الصرفية عن المعنى، ثم يترك التفاصيل الدلالية في النظام الموجود بالفعل.
+        </div>
+      </section>
+
+      <section class="chapter" id="decision">
+        <div class="eyebrow">04 · النموذج النهائي</div>
+        <h2>ثلاث طبقات، وثلاث مسؤوليات</h2>
+        <div class="diagram">
+          <div class="flow">
+            <div class="box">verb_tree_nodes<small>الفعل وعلاقته بأبيه</small></div>
+            <span class="arrow">← 1:N</span>
+            <div class="box">global_lexicon<small>المعاني والقواعد والأمثلة</small></div>
+            <span class="arrow">← N:1</span>
+            <div class="box">vocabulary<small>نسخة المستخدم وحالة التعلم</small></div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="card"><h3>Node</h3><p><bdi>(language, normalized_lemma)</bdi> يحدد فعلًا واحدًا داخل لغة واحدة.</p></div>
+          <div class="card"><h3>Sense</h3><p><bdi>(language, sense_key)</bdi> يحدد معنى أو construction مستقلًا.</p></div>
+          <div class="card"><h3>Owned copy</h3><p>صف المستخدم مستقل؛ تعديله لا يغير المعجم العام ولا الشجرة.</p></div>
+        </div>
+        <pre><code>// مثال منطقي
+verb_tree_nodes:  { lemma: "annehmen", parent: "nehmen" }
+global_lexicon A: { senseKey: "annehmen-verb-accept", node: "annehmen" }
+global_lexicon B: { senseKey: "annehmen-verb-assume", node: "annehmen" }
+vocabulary:       { userId, lexiconId: A, state: "recall", ... }</code></pre>
+      </section>
+
+      <section class="chapter new-page" id="database">
+        <div class="eyebrow">05 · Database</div>
+        <h2>جدول Self-Referencing واحد يكفي</h2>
+        <p class="path">supabase/migrations/20261027000000_create_verb_tree.sql</p>
+        <pre><code>CREATE TABLE public.verb_tree_nodes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  language TEXT NOT NULL CHECK (language IN ('de', 'en')),
+  lemma TEXT NOT NULL,
+  normalized_lemma TEXT NOT NULL,
+  parent_id UUID REFERENCES public.verb_tree_nodes(id) ON DELETE SET NULL,
+  UNIQUE (language, normalized_lemma),
+  CHECK (parent_id IS NULL OR parent_id &lt;&gt; id)
+);
+
+CREATE INDEX verb_tree_nodes_parent_idx
+ON public.verb_tree_nodes (parent_id);</code></pre>
+        <h3>لماذا اللغة جزء من الـUnique Key؟</h3>
+        <p>
+          لأن نفس الكتابة قد توجد في لغتين، بينما الهوية الصحيحة هي «lemma داخل لغة».
+          لذلك <bdi>language + normalized_lemma</bdi> تمنع التكرار داخل نفس الـcourse دون خلط اللغات.
+        </p>
+        <h3>لماذا <bdi>parent_id</bdi> وليس <bdi>root_id</bdi>؟</h3>
+        <p>
+          الـAdjacency List تحفظ العلاقة المباشرة الوحيدة اللازمة. من خلالها نقدر نستنتج الجذر والعمق،
+          وننتج العرض الهرمي أو العرض المسطح بدون تخزين حقيقتين قد تختلفان مع الوقت.
+        </p>
+      </section>
+
+      <section class="chapter" id="cycles">
+        <div class="eyebrow">06 · Integrity</div>
+        <h2>منع الأب الخطأ والـCycles داخل الداتا بيز</h2>
+        <p>الـCHECK يمنع أن تكون العقدة أبًا لنفسها فقط، لكنه لا يمنع دورة أطول مثل A ← B ← C ← A. لذلك أضفنا Trigger.</p>
+        <pre><code>WITH RECURSIVE ancestors AS (
+  SELECT parent.id, parent.parent_id, ARRAY[parent.id] AS path
+  FROM public.verb_tree_nodes AS parent
+  WHERE parent.id = NEW.parent_id
+
+  UNION ALL
+
+  SELECT parent.id, parent.parent_id, ancestors.path || parent.id
+  FROM public.verb_tree_nodes AS parent
+  JOIN ancestors ON parent.id = ancestors.parent_id
+  WHERE NOT parent.id = ANY(ancestors.path)
+)
+SELECT EXISTS (
+  SELECT 1 FROM ancestors WHERE ancestors.id = NEW.id
+) INTO creates_cycle;</code></pre>
+        <ul>
+          <li>يتأكد أن الأب موجود.</li>
+          <li>يتأكد أن الأب والابن من نفس اللغة.</li>
+          <li>يصعد خلال الأجداد ويمنع أي علاقة تعيدنا للابن.</li>
+          <li>يمنع تغيير لغة عقدة لو سيجعل أبناءها بلغة مختلفة.</li>
+        </ul>
+      </section>
+
+      <section class="chapter new-page" id="recursive">
+        <div class="eyebrow">07 · Recursive SQL</div>
+        <h2>كيف ترجع عائلة فعل من أي نقطة؟</h2>
+        <p class="path">public.get_verb_family(language, lemma)</p>
+        <div class="timeline">
+          <div class="event"><b>1. starting_node</b><p>نطبّع الكلمة ونجد العقدة المطلوبة.</p></div>
+          <div class="event"><b>2. ancestors</b><p>نصعد عبر <bdi>parent_id</bdi> حتى نجد العقدة التي ليس لها أب.</p></div>
+          <div class="event"><b>3. root_node</b><p>نثبت الجذر النهائي للعائلة.</p></div>
+          <div class="event"><b>4. family</b><p>ننزل من الجذر لكل الأبناء recursively ونحسب <bdi>depth</bdi>.</p></div>
+          <div class="event"><b>5. flat rows</b><p>الداتا بيز ترجع rows بسيطة: كل صف يحمل <bdi>parent_id</bdi> و<bdi>root_id</bdi> و<bdi>depth</bdi>.</p></div>
+        </div>
+        <pre><code>family AS (
+  SELECT root.*, 0 AS depth, ARRAY[root.id] AS path
+  FROM public.verb_tree_nodes AS root
+  JOIN root_node ON root_node.id = root.id
+
+  UNION ALL
+
+  SELECT child.*, parent.depth + 1, parent.path || child.id
+  FROM public.verb_tree_nodes AS child
+  JOIN family AS parent ON child.parent_id = parent.id
+  WHERE NOT child.id = ANY(parent.path)
+)</code></pre>
+        <div class="callout good">
+          قاعدة البيانات ترجع Flat Rows عمدًا. تحويلها إلى UI model في TypeScript أسهل وأوضح، بينما recursion الثقيل يتم بجوار البيانات داخل PostgreSQL.
+        </div>
+      </section>
+
+      <section class="chapter" id="forest">
+        <div class="eyebrow">08 · Multi-tenant Forest</div>
+        <h2>كيف نرجع غابة المستخدم فقط؟</h2>
+        <p class="path">supabase/migrations/20261027040000_get_user_verb_forest.sql</p>
+        <p>
+          لا نرسل <bdi>user_id</bdi> من الفرونت. الـRPC يقرأ <bdi>auth.uid()</bdi>، يجد عقد الأفعال الموجودة في Vocabulary المستخدم،
+          يصعد لجذورها، ثم ينزل ليعرض بقية أفراد العائلات—حتى المقفولة منها.
+        </p>
+        <pre><code>owned_nodes AS (
+  SELECT DISTINCT node.id
+  FROM public.vocabulary AS vocabulary
+  JOIN public.global_lexicon AS lexicon
+    ON lexicon.id = vocabulary.lexicon_id
+  JOIN public.verb_tree_nodes AS node
+    ON node.id = lexicon.verb_tree_node_id
+  WHERE vocabulary.user_id = (SELECT auth.uid())
+    AND vocabulary.language = p_language
+)</code></pre>
+        <div class="diagram">
+          <div class="flow">
+            <div class="box">Owned senses</div><span class="arrow">→</span>
+            <div class="box">Owned nodes</div><span class="arrow">→</span>
+            <div class="box">Ancestors / roots</div><span class="arrow">→</span>
+            <div class="box">Whole visible families</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter new-page" id="atomic-save">
+        <div class="eyebrow">09 · Atomic Persistence</div>
+        <h2>حفظ المسار والمعنى كعملية واحدة</h2>
+        <p class="path">public.save_generated_lexicon_entries(...)</p>
+        <p>
+          Gemini يرجع path، لكن لا نريد أن ينشئ السيرفر عقدة ثم يفشل في حفظ المعنى ويترك Graph ناقصًا.
+          لذلك يقوم PostgreSQL بكل العملية داخل استدعاء RPC واحد.
+        </p>
+        <pre><code>expected_parent_id := NULL;
+
+FOR family_lemma IN
+  SELECT value FROM JSONB_ARRAY_ELEMENTS_TEXT(entry-&gt;'verb_family_path')
+LOOP
+  INSERT INTO public.verb_tree_nodes (..., parent_id)
+  VALUES (..., expected_parent_id)
+  ON CONFLICT (language, normalized_lemma)
+  DO UPDATE SET ...
+  RETURNING id, parent_id INTO current_node_id, actual_parent_id;
+
+  IF actual_parent_id IS DISTINCT FROM expected_parent_id THEN
+    RAISE EXCEPTION 'Verb-family conflict';
+  END IF;
+
+  expected_parent_id := current_node_id;
+  final_node_id := current_node_id;
+END LOOP;</code></pre>
+        <p>
+          بعد بناء المسار، يتم <bdi>UPSERT</bdi> للـsense وربطه بـ<bdi>final_node_id</bdi>. أي exception يعمل rollback للعملية كلها.
+        </p>
+        <div class="callout warn">
+          الـRPC هنا مبررة لأنها Transaction متعددة الخطوات مع invariants. ليست قاعدة أن كل bulk insert يحتاج RPC.
+        </div>
+      </section>
+
+      <section class="chapter" id="ai">
+        <div class="eyebrow">10 · AI Contract</div>
+        <h2>Gemini لا يرجع أبًا واحدًا؛ يرجع المسار الكامل</h2>
+        <p class="path">features/vocabulary/gemini-word-generator.ts</p>
+        <p>بدل أن نسأل عن <bdi>parent_id</bdi>—وهو ID داخلي لا يعرفه الموديل—نطلب مسارًا لغويًا واضحًا:</p>
+        <pre><code>{
+  "word": "wiederaufnehmen",
+  "senseKey": "wiederaufnehmen-verb-resume-recording",
+  "verbFamilyPath": [
+    "nehmen",
+    "aufnehmen",
+    "wiederaufnehmen"
+  ]
+}</code></pre>
+        <div class="grid-2">
+          <div class="card"><h3>German</h3><p>نزيل <bdi>sich</bdi> من عناصر المسار، ونقبل فقط أفعالًا حقيقية حديثة كخطوات وسيطة.</p></div>
+          <div class="card"><h3>English</h3><p>ندعم derived verbs وphrasal verbs، ونحتفظ بالparticle في آخر headword مثل <bdi>take over</bdi>.</p></div>
+        </div>
+        <p>لو لا يوجد أب واضح أو الموديل غير واثق، المسار الآمن هو عنصر واحد: <bdi>["erinnern"]</bdi>.</p>
+      </section>
+
+      <section class="chapter new-page" id="validation">
+        <div class="eyebrow">11 · Trust Boundary</div>
+        <h2>Zod لا يثق في JSON حتى لو Structured Output</h2>
+        <p class="path">features/vocabulary/dictionary-schema.ts</p>
+        <pre><code>const verbFamilyPathSchema = z
+  .array(z.string().trim().min(1).max(100))
+  .min(1)
+  .max(8);
+
+if (word.type !== "verb" &amp;&amp; word.verbFamilyPath !== null) {
+  context.addIssue({ message: "Only verbs can belong to a verb family" });
+}
+
+if (normalize(path.at(-1)) !== normalize(word.word.replace(/^sich\s+/i, ""))) {
+  context.addIssue({ message: "Path must end with the entry lemma" });
+}</code></pre>
+        <ul>
+          <li>كل Verb يجب أن يحمل path.</li>
+          <li>غير الـVerb يجب أن يحمل <bdi>null</bdi>.</li>
+          <li>المسار لا يكرر عقدة.</li>
+          <li>آخر عنصر يطابق الـheadword.</li>
+          <li>كل senses لنفس الفعل في نفس الرد يجب أن تشترك في نفس المسار.</li>
+        </ul>
+        <div class="callout good">
+          Structured Output يضمن شكل JSON بدرجة كبيرة؛ Zod يضمن قواعد البزنس التي لا يستطيع JSON Schema التعبير عنها وحده.
+        </div>
+      </section>
+
+      <section class="chapter" id="backend">
+        <div class="eyebrow">12 · Backend Layers</div>
+        <h2>من React إلى PostgreSQL بدون فوضى</h2>
+        <div class="diagram">
+          <div class="flow">
+            <div class="box">Client component<small>اختيار فعل / لغة</small></div><span class="arrow">→</span>
+            <div class="box">Server Action<small>validation + auth + errors</small></div><span class="arrow">→</span>
+            <div class="box">Repository<small>queries + hydration</small></div><span class="arrow">→</span>
+            <div class="box">Supabase RPC<small>recursive SQL</small></div>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>الطبقة</th><th>مسؤوليتها</th><th>لا يجب أن تفعل</th></tr></thead>
+          <tbody>
+            <tr><td><bdi>actions.ts</bdi></td><td>فحص input والجلسة وتحويل exceptions إلى result مفهوم</td><td>تجميع الشجرة أو كتابة SQL logic</td></tr>
+            <tr><td><bdi>word-tree-repository.ts</bdi></td><td>استدعاء RPC، جلب senses وVocabulary، وبناء UI model</td><td>إدارة modal state</td></tr>
+            <tr><td>RPC</td><td>recursion، ownership، transaction، integrity</td><td>ألوان أو layout</td></tr>
+            <tr><td>React</td><td>التفاعل، العرض، الاختيار، zoom</td><td>تقرير من يملك البيانات</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="chapter new-page" id="types">
+        <div class="eyebrow">13 · View Model</div>
+        <h2>لماذا <bdi>VerbTreeSense</bdi> ليس <bdi>Vocabulary</bdi>؟</h2>
+        <p class="path">features/word-tree/types.ts</p>
+        <pre><code>export type VerbFamilyNode = {
+  id: string;
+  language: LearningLanguage;
+  lemma: string;
+  normalizedLemma: string;
+  parentId: string | null;
+  rootId: string;
+  depth: number;
+  unlocked: boolean;
+  senses: VerbTreeSense[];
+};</code></pre>
+        <p>
+          الـTree يحتاج معلومات ليست في Vocabulary مثل <bdi>parentId</bdi> و<bdi>depth</bdi>، ويعرض senses قد لا يملكها المستخدم.
+          لذلك نستخدم View Model مخصصًا بدل إجبار Type واحد على تمثيل احتياجات مختلفة.
+        </p>
+        <pre><code>function groupSenses(rows, ownedIds) {
+  const grouped = new Map&lt;string, VerbTreeSense[]&gt;();
+  // key = verb_tree_node_id
+  // value = all dictionary senses attached to this verb node
+  return grouped;
+}</code></pre>
+        <p>
+          هنا ظهر استخدام مهم لـ<bdi>Map</bdi>: تجميع المعاني حسب node في مرور واحد بدل البحث المتكرر داخل arrays.
+        </p>
+      </section>
+
+      <section class="chapter" id="ui">
+        <div class="eyebrow">14 · Product UI</div>
+        <h2>مدخلان لنفس المعرفة</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Word Family Dialog</h3>
+            <p>يفتح من زر الشبكة على كارت الفعل داخل Vocabulary. مناسب لاستكشاف عائلة كلمة بعينها.</p>
+            <p class="path">features/word-tree/components/word-family-dialog.tsx</p>
+          </div>
+          <div class="card">
+            <h3>Verb Forest Page</h3>
+            <p>يعرض كل العائلات المرتبطة بكلمات المستخدم في Canvas واحدة قابلة للحركة والبحث.</p>
+            <p class="path">app/word-tree/page.tsx</p>
+          </div>
+        </div>
+        <h3>العرضان داخل الـDialog</h3>
+        <ul>
+          <li><strong>Structure:</strong> يحافظ على كل مستوى مباشر بين الأب والابن.</li>
+          <li><strong>All words / Overview:</strong> يربط كل أفراد العائلة بالجذر بصريًا فقط.</li>
+        </ul>
+        <div class="callout">
+          لم نخزن نسختين من الشجرة. نفس <bdi>parent_id</bdi> ينتج layout هرميًا أو مسطحًا في الفرونت حسب الاختيار.
+        </div>
+      </section>
+
+      <section class="chapter new-page" id="react-flow">
+        <div class="eyebrow">15 · React Flow</div>
+        <h2>تحويل Domain Nodes إلى Canvas Nodes</h2>
+        <p class="path">features/word-tree/components/verb-family-canvas.tsx</p>
+        <pre><code>const nodes = ordered.map((node) =&gt; ({
+  id: node.id,
+  type: "verb",
+  position: positions.get(node.id) ?? { x: 0, y: 0 },
+  data: { verb: node },
+  sourcePosition: Position.Bottom,
+  targetPosition: Position.Top,
+}));
+
+const edges = ordered
+  .filter((node) =&gt; node.id !== family.rootId)
+  .map((node) =&gt; ({
+    source: view === "overview" ? family.rootId : node.parentId,
+    target: node.id,
+    type: "smoothstep",
+  }));</code></pre>
+        <h3>Derived positions</h3>
+        <p>
+          <bdi>structurePositions</bdi> يجمع العقد حسب العمق ويوزع كل Level أفقيًا.
+          <bdi>overviewPositions</bdi> يثبت الجذر ثم يضع الأعضاء في Grid أسفله.
+        </p>
+        <h3>لغة اللون</h3>
+        <p>
+          <span class="pill">Blue = Root</span>
+          <span class="pill">Lime = Unlocked</span>
+          <span class="pill">Gray dashed = Locked</span>
+          <span class="pill">Gold ring = Selected</span>
+        </p>
+      </section>
+
+      <section class="chapter" id="explorer">
+        <div class="eyebrow">16 · Navigation at Scale</div>
+        <h2>إخفاء الضوضاء والانتقال مباشرة للفعل</h2>
+        <h3>لا نخفي الـLeaf Nodes</h3>
+        <p>
+          الابن النهائي غالبًا لا يملك أبناء، لكنه أهم جزء في الشجرة. الذي نخفيه هو <strong>العائلة المنفردة</strong>
+          التي تحتوي root فقط ولا تقدم علاقة يمكن استكشافها.
+        </p>
+        <pre><code>return families
+  .map(([rootId, familyNodes]) =&gt; ({ rootId, nodes: familyNodes, ... }))
+  .filter((family) =&gt; family.nodes.length &gt; 1);</code></pre>
+        <h3>Search + Camera Focus</h3>
+        <pre><code>const node = getNode(nodeId);
+
+setNodes((current) =&gt;
+  current.map((item) =&gt; ({ ...item, selected: item.id === nodeId })),
+);
+onSelect(nodeId);
+
+await fitView({
+  nodes: [node],
+  duration: 650,
+  minZoom: 1.05,
+  maxZoom: 1.35,
+});</code></pre>
+        <p>
+          البحث يعطي exact match أولوية، يعرض حتى 8 نتائج، يوضح Locked/Unlocked، ثم يحدد العقدة ويحدث لوحة التفاصيل ويحرك الكاميرا إليها.
+        </p>
+      </section>
+
+      <section class="chapter new-page" id="languages">
+        <div class="eyebrow">17 · Multilingual Design</div>
+        <h2>نفس البنية، قواعد لغوية مختلفة</h2>
+        <table>
+          <thead><tr><th>الحالة</th><th>المسار</th><th>ملاحظة</th></tr></thead>
+          <tbody>
+            <tr><td>German prefix</td><td dir="ltr"><bdi>["nehmen", "annehmen"]</bdi></td><td>prefix step مباشر</td></tr>
+            <tr><td>German nested prefix</td><td dir="ltr"><bdi>["nehmen", "aufnehmen", "wiederaufnehmen"]</bdi></td><td>نحافظ على المستوى الوسيط الحقيقي</td></tr>
+            <tr><td>German reflexive</td><td dir="ltr"><bdi>["erinnern"]</bdi></td><td>نزيل <bdi>sich</bdi> من node path فقط</td></tr>
+            <tr><td>English derived</td><td dir="ltr"><bdi>["act", "react", "overreact"]</bdi></td><td>اشتقاق صرفي مفيد</td></tr>
+            <tr><td>English phrasal</td><td dir="ltr"><bdi>["take", "take over"]</bdi></td><td>الparticle جزء من final headword</td></tr>
+          </tbody>
+        </table>
+        <div class="callout bad">
+          التشابه الكتابي وحده ليس علاقة. لذلك لا نربط <bdi>gefallen</bdi> بـ<bdi>fallen</bdi> لمجرد أن الشكل متداخل.
+        </div>
+      </section>
+
+      <section class="chapter" id="rescue">
+        <div class="eyebrow">18 · Production Migration</div>
+        <h2>كيف أنقذنا كلمات المستخدم القديمة دون فقد التقدم؟</h2>
+        <p class="path">scripts/rebuild-user-lexicon.ts</p>
+        <p>
+          الكلمات القديمة كانت موجودة في Vocabulary لكن بلا <bdi>lexicon_id</bdi>، وبالتالي لا تستطيع الظهور في Graph.
+          حذفها وإعادة إنشائها كان سيكسر IDs والـreviews. الحل كان تحديث نفس الصفوف فقط.
+        </p>
+        <div class="timeline">
+          <div class="event"><b>قراءة unlinked rows</b><p>مقيدة بـuser ID و<bdi>lexicon_id IS NULL</bdi>.</p></div>
+          <div class="event"><b>Batch Gemini</b><p>ست كلمات في الطلب، مع ID ثابت لكل كلمة ومعناها المقصود.</p></div>
+          <div class="event"><b>Validation</b><p>نرفض missing/duplicate/unexpected IDs أو path غير صالح.</p></div>
+          <div class="event"><b>Atomic lexicon save</b><p>الـRPC ينشئ المسار والـsense.</p></div>
+          <div class="event"><b>Update same vocabulary row</b><p>نحدّث البيانات المعجمية والـlexicon ID فقط.</p></div>
+          <div class="event"><b>Resume</b><p>إعادة تشغيل السكربت تكمل الصفوف غير المرتبطة فقط.</p></div>
+        </div>
+        <pre><code>await admin
+  .from("vocabulary")
+  .update({
+    lexicon_id: saved.id,
+    word: candidate.word,
+    meaning_ar: candidate.meaningAr,
+    grammar_json: candidate.grammar,
+    // لا نلمس state / target / next_review_at
+  })
+  .eq("id", row.id)
+  .eq("user_id", userId)
+  .is("lexicon_id", null);</code></pre>
+        <h3>مشكلتان ظهرتا أثناء التشغيل</h3>
+        <ol>
+          <li><bdi>Gemini 400 INVALID_ARGUMENT</bdi>: سببها تعقيد Structured Output مع array bounds؛ أزلنا الحدود من schema المرسل فقط واحتفظنا بها في Zod.</li>
+          <li><bdi>jemandem etwas schulden</bdi>: الموديل أعاد construction كـword بينما path ينتهي بـ<bdi>schulden</bdi>؛ ثبتنا قاعدة canonical bare infinitive.</li>
+        </ol>
+        <div class="grid-3">
+          <div class="card"><h3>121 / 121</h3><p>كل كلمات الحساب أصبحت مرتبطة.</p></div>
+          <div class="card"><h3>56 verbs</h3><p>كل verb senses مرتبطة بعقد.</p></div>
+          <div class="card"><h3>74 nodes</h3><p>منها 43 roots وقت التحقق.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter new-page" id="security">
+        <div class="eyebrow">19 · Security</div>
+        <h2>من يستطيع القراءة؟ ومن يستطيع الكتابة؟</h2>
+        <table>
+          <thead><tr><th>المورد</th><th>Authenticated user</th><th>Service role</th></tr></thead>
+          <tbody>
+            <tr><td><bdi>verb_tree_nodes</bdi></td><td>SELECT فقط</td><td>إدارة كاملة</td></tr>
+            <tr><td><bdi>global_lexicon</bdi></td><td>بحث/قراءة فقط</td><td>الحفظ بعد AI</td></tr>
+            <tr><td><bdi>vocabulary</bdi></td><td>صفوفه فقط عبر RLS</td><td>مهام الصيانة المحددة</td></tr>
+            <tr><td><bdi>get_user_verb_forest</bdi></td><td>EXECUTE ويعتمد على <bdi>auth.uid()</bdi></td><td>ليس مطلوبًا للواجهة</td></tr>
+            <tr><td><bdi>save_generated_lexicon_entries</bdi></td><td>ممنوع</td><td>EXECUTE فقط</td></tr>
+          </tbody>
+        </table>
+        <pre><code>REVOKE ALL ON FUNCTION public.save_generated_lexicon_entries(...)
+FROM PUBLIC, anon, authenticated;
+
+GRANT EXECUTE ON FUNCTION public.save_generated_lexicon_entries(...)
+TO service_role;</code></pre>
+        <p>
+          Server Action تتحقق من الجلسة، لكن RLS وdatabase grants يظلان خط الدفاع الحقيقي. الـmiddleware يحسن التنقل؛ لا يمنح SQL permissions.
+        </p>
+      </section>
+
+      <section class="chapter" id="migrations">
+        <div class="eyebrow">20 · Evolution</div>
+        <h2>تسلسل الـMigrations ولماذا الترتيب مهم</h2>
+        <table>
+          <thead><tr><th>Migration</th><th>المسؤولية</th></tr></thead>
+          <tbody>
+            <tr><td><bdi>20261027000000</bdi></td><td>إنشاء nodes، trigger، <bdi>get_verb_family</bdi>، RLS.</td></tr>
+            <tr><td><bdi>20261027010000</bdi></td><td>Seed تجريبي لعائلة <bdi>nehmen</bdi> لإثبات الـhappy path.</td></tr>
+            <tr><td><bdi>20261027020000</bdi></td><td>إضافة <bdi>verb_tree_node_id</bdi> للمعجم والحفظ الذري لمسارات AI.</td></tr>
+            <tr><td><bdi>20261027030000</bdi></td><td>Backfill للأفعال القديمة التي يطابق normalized word عقدة موجودة.</td></tr>
+            <tr><td><bdi>20261027040000</bdi></td><td>إنشاء <bdi>get_user_verb_forest</bdi>.</td></tr>
+            <tr><td><bdi>20261027050000</bdi></td><td>تفعيل English verb families وphrasal verbs.</td></tr>
+            <tr><td><bdi>20261027060000</bdi></td><td>السماح بأكثر من custom sense لنفس الكتابة باستخدام المعنى داخل unique index.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>قاعدة مهمة:</strong> نضيف Migration جديدة ولا نعيد كتابة تاريخ قاعدة production. أما <bdi>schema.sql</bdi> فهو snapshot محدث للحالة النهائية لبناء مشروع جديد.
+        </div>
+      </section>
+
+      <section class="chapter new-page" id="walkthrough">
+        <div class="eyebrow">21 · End-to-End</div>
+        <h2>رحلة <bdi>wiederaufnehmen</bdi> كاملة</h2>
+        <div class="timeline">
+          <div class="event"><b>Search</b><p>المستخدم يبحث في Global Lexicon أولًا؛ لو لا يوجد entry ينتقل إلى Generate.</p></div>
+          <div class="event"><b>AI</b><p>Gemini يرجع sense والـpath: <bdi>nehmen → aufnehmen → wiederaufnehmen</bdi>.</p></div>
+          <div class="event"><b>Zod</b><p>يتحقق أن type=verb وأن آخر path يساوي headword ولا توجد عقد مكررة.</p></div>
+          <div class="event"><b>Admin repository</b><p>يحول camelCase إلى JSONB contract وينادي RPC المحمية.</p></div>
+          <div class="event"><b>PostgreSQL</b><p>يعمل upsert للعقد بالترتيب، يفحص الأب، ثم يحفظ الـsense مربوطًا بآخر عقدة.</p></div>
+          <div class="event"><b>User selection</b><p>اختيار الـsense ينشئ Vocabulary copy مستقلة.</p></div>
+          <div class="event"><b>Forest RPC</b><p>تكتشف owned node، تصعد إلى <bdi>nehmen</bdi> ثم تنزل للعائلة كلها.</p></div>
+          <div class="event"><b>Hydration</b><p>Repository تضيف senses وتحدد unlocked من Lexicon IDs وlemmas المملوكة.</p></div>
+          <div class="event"><b>React Flow</b><p>يظهر الفعل أخضر، إخوته المقفولون gray dashed، ويمكن إضافتهم من لوحة المعاني.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="concepts">
+        <div class="eyebrow">22 · Learning Notes</div>
+        <h2>المفاهيم الجديدة التي ظهرت في الميزة</h2>
+        <div class="grid-2">
+          <div class="card"><h3>Lexeme vs Sense</h3><p>شكل لغوي واحد يمكن أن يملك عدة معانٍ؛ لا نجبر الاثنين على نفس الهوية.</p></div>
+          <div class="card"><h3>Adjacency List</h3><p>كل عقدة تخزن الأب المباشر فقط، وبقية الشجرة مشتقة.</p></div>
+          <div class="card"><h3>Recursive CTE</h3><p>SQL يصعد أو ينزل شجرة غير معروفة العمق داخل نفس الكويري.</p></div>
+          <div class="card"><h3>Cycle Detection</h3><p>الـself-reference يحتاج invariant يمنع المسار من الرجوع لنقطة سابقة.</p></div>
+          <div class="card"><h3>Hydration</h3><p>إثراء rows الخام بمعانٍ وownership لصناعة View Model مناسب للواجهة.</p></div>
+          <div class="card"><h3>Atomic RPC</h3><p>عمليات مترابطة تنجح كلها أو تعمل rollback كلها.</p></div>
+          <div class="card"><h3>Derived UI Model</h3><p>نفس بيانات الشجرة تنتج structure وoverview وforest layouts.</p></div>
+          <div class="card"><h3>AI Boundary</h3><p>الموديل يقترح بيانات، لكن schema والكود والداتا بيز يفرضون الحقيقة.</p></div>
+          <div class="card"><h3>Controlled Graph State</h3><p>React Flow nodes/edges في state ويمكن تحديدها وتحريك الكاميرا برمجيًا.</p></div>
+          <div class="card"><h3>Resumable Migration</h3><p>المهمة تختار غير المكتمل فقط، فتستأنف بأمان بعد أي فشل.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter new-page" id="files">
+        <div class="eyebrow">23 · Code Map</div>
+        <h2>من أين تبدأ المراجعة؟</h2>
+        <table>
+          <thead><tr><th>الترتيب</th><th>الملف</th><th>ماذا ستتعلم؟</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td class="path">features/word-tree/types.ts</td><td>الشكل النهائي الذي تفهمه الواجهة.</td></tr>
+            <tr><td>2</td><td class="path">features/word-tree/schema.ts</td><td>شكل مدخلات Server Actions.</td></tr>
+            <tr><td>3</td><td class="path">supabase/migrations/20261027000000_create_verb_tree.sql</td><td>الجدول، العلاقات، recursion، RLS.</td></tr>
+            <tr><td>4</td><td class="path">supabase/migrations/20261027020000_link_generated_verbs_to_tree.sql</td><td>الحفظ الذري وربط senses.</td></tr>
+            <tr><td>5</td><td class="path">supabase/migrations/20261027040000_get_user_verb_forest.sql</td><td>ownership والغابة الكاملة.</td></tr>
+            <tr><td>6</td><td class="path">features/vocabulary/dictionary-schema.ts</td><td>AI output validation.</td></tr>
+            <tr><td>7</td><td class="path">features/vocabulary/gemini-word-generator.ts</td><td>قواعد المسار لكل لغة.</td></tr>
+            <tr><td>8</td><td class="path">features/vocabulary/shared-dictionary-repository.ts</td><td>تحويل الرد إلى RPC payload.</td></tr>
+            <tr><td>9</td><td class="path">features/word-tree/word-tree-repository.ts</td><td>Hydration وMap وتجميع العائلات.</td></tr>
+            <tr><td>10</td><td class="path">features/word-tree/actions.ts</td><td>auth، validation، error boundary.</td></tr>
+            <tr><td>11</td><td class="path">features/word-tree/components/verb-family-canvas.tsx</td><td>React Flow، layout، colors، search.</td></tr>
+            <tr><td>12</td><td class="path">features/word-tree/components/word-family-dialog.tsx</td><td>التفاعل مع عائلة واحدة وإضافة sense.</td></tr>
+            <tr><td>13</td><td class="path">app/word-tree/page.tsx</td><td>صفحة الغابة وربط details بالاختيار.</td></tr>
+            <tr><td>14</td><td class="path">scripts/rebuild-user-lexicon.ts</td><td>صيانة production، batching، resume، safeguards.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="chapter" id="future">
+        <div class="eyebrow">24 · بعد V1</div>
+        <h2>ما الذي نؤجله عمدًا؟</h2>
+        <ul>
+          <li>مراجعة لغوية بشرية لمسارات AI وإمكانية moderation للـglobal graph.</li>
+          <li>Layout engine آلي مثل Dagre أو ELK عندما تكبر العائلات جدًا.</li>
+          <li>بحث server-side لو صار عدد العقد أكبر من المناسب للبحث المحلي.</li>
+          <li>إحصائيات: نسبة unlocked داخل كل family واقتراح أفضل كلمة تالية.</li>
+          <li>دعم علاقات أخرى غير parent/child مثل synonym أو opposite كـedges منفصلة.</li>
+          <li>Versioning للعلاقات لو احتجنا تعديل parent في production مع audit trail.</li>
+        </ul>
+        <div class="callout good">
+          التصميم الحالي لا يغلق الباب أمام هذه التحسينات، لكنه لا يدفع تكلفتها قبل وجود استخدام حقيقي يبررها.
+        </div>
+      </section>
+
+      <section class="chapter new-page">
+        <div class="eyebrow">الخلاصة</div>
+        <h2>الفكرة التي تنظّم كل شيء</h2>
+        <p class="lead">
+          <strong>الشجرة لا تخزن المعنى، والمعجم لا يخزن تقدم المستخدم، وواجهة React لا تقرر ملكية البيانات.</strong>
+        </p>
+        <div class="diagram">
+          <div class="flow">
+            <div class="box">Structure<small>verb_tree_nodes</small></div>
+            <span class="arrow">+</span>
+            <div class="box">Meaning<small>global_lexicon</small></div>
+            <span class="arrow">+</span>
+            <div class="box">Learning<small>vocabulary + reviews</small></div>
+            <span class="arrow">=</span>
+            <div class="box">Experience<small>Dialog + Forest + Search</small></div>
+          </div>
+        </div>
+        <p>
+          نجاح الميزة جاء من الفصل بين هذه المسؤوليات، ثم وصلها بعقود واضحة: IDs في قاعدة البيانات،
+          paths من AI، types في TypeScript، وderived models في React.
+        </p>
+        <p class="footer-note">Wortweg · Verb Tree Engineering Guide · v1.2.1</p>
+      </section>
+    </main>
+  </body>
+</html>

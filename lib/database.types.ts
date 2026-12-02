@@ -367,6 +367,126 @@ export type Database = {
           },
         ]
       }
+      voice_quotas: {
+        Row: {
+          created_at: string
+          granted_seconds: number
+          reserved_seconds: number
+          updated_at: string
+          used_seconds: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_seconds?: number
+          reserved_seconds?: number
+          updated_at?: string
+          used_seconds?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          granted_seconds?: number
+          reserved_seconds?: number
+          updated_at?: string
+          used_seconds?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voice_sessions: {
+        Row: {
+          cached_input_audio_tokens: number
+          cached_input_text_tokens: number
+          cached_input_tokens: number
+          charged_seconds: number
+          created_at: string
+          end_reason: string | null
+          ended_at: string | null
+          id: string
+          input_audio_tokens: number
+          input_text_tokens: number
+          input_tokens: number
+          language: string
+          last_heartbeat_at: string | null
+          model: string | null
+          output_audio_tokens: number
+          output_text_tokens: number
+          output_tokens: number
+          provider_session_id: string | null
+          reserved_seconds: number
+          started_at: string | null
+          status: Database["public"]["Enums"]["voice_session_status"]
+          total_tokens: number
+          transcript_json: Json
+          transcription_model: string | null
+          transcription_seconds: number
+          updated_at: string
+          user_id: string
+          voice: string | null
+        }
+        Insert: {
+          cached_input_audio_tokens?: number
+          cached_input_text_tokens?: number
+          cached_input_tokens?: number
+          charged_seconds?: number
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          input_audio_tokens?: number
+          input_text_tokens?: number
+          input_tokens?: number
+          language?: string
+          last_heartbeat_at?: string | null
+          model?: string | null
+          output_audio_tokens?: number
+          output_text_tokens?: number
+          output_tokens?: number
+          provider_session_id?: string | null
+          reserved_seconds?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["voice_session_status"]
+          total_tokens?: number
+          transcript_json?: Json
+          transcription_model?: string | null
+          transcription_seconds?: number
+          updated_at?: string
+          user_id?: string
+          voice?: string | null
+        }
+        Update: {
+          cached_input_audio_tokens?: number
+          cached_input_text_tokens?: number
+          cached_input_tokens?: number
+          charged_seconds?: number
+          created_at?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          input_audio_tokens?: number
+          input_text_tokens?: number
+          input_tokens?: number
+          language?: string
+          last_heartbeat_at?: string | null
+          model?: string | null
+          output_audio_tokens?: number
+          output_text_tokens?: number
+          output_tokens?: number
+          provider_session_id?: string | null
+          reserved_seconds?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["voice_session_status"]
+          total_tokens?: number
+          transcript_json?: Json
+          transcription_model?: string | null
+          transcription_seconds?: number
+          updated_at?: string
+          user_id?: string
+          voice?: string | null
+        }
+        Relationships: []
+      }
       vocabulary: {
         Row: {
           chunk: string | null
@@ -437,7 +557,67 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_voice_session: {
+        Args: {
+          p_model: string
+          p_provider_session_id: string
+          p_session_id: string
+          p_transcription_model?: string
+          p_voice: string
+        }
+        Returns: {
+          reserved_seconds: number
+          session_id: string
+          started_at: string
+        }[]
+      }
       consume_ai_quota: { Args: { p_action: string }; Returns: boolean }
+      finalize_voice_session: {
+        Args: {
+          p_cached_input_audio_tokens?: number
+          p_cached_input_text_tokens?: number
+          p_cached_input_tokens?: number
+          p_end_reason: string
+          p_input_audio_tokens?: number
+          p_input_text_tokens?: number
+          p_input_tokens?: number
+          p_output_audio_tokens?: number
+          p_output_text_tokens?: number
+          p_output_tokens?: number
+          p_session_id: string
+          p_status: Database["public"]["Enums"]["voice_session_status"]
+          p_total_tokens?: number
+          p_transcript_json?: Json
+          p_transcription_seconds?: number
+        }
+        Returns: {
+          charged_seconds: number
+          remaining_seconds: number
+          session_id: string
+        }[]
+      }
+      get_remaining_seconds: { Args: never; Returns: number }
+      heartbeat_voice_session: {
+        Args: {
+          p_cached_input_audio_tokens?: number
+          p_cached_input_text_tokens?: number
+          p_cached_input_tokens?: number
+          p_input_audio_tokens?: number
+          p_input_text_tokens?: number
+          p_input_tokens?: number
+          p_output_audio_tokens?: number
+          p_output_text_tokens?: number
+          p_output_tokens?: number
+          p_session_id: string
+          p_total_tokens?: number
+          p_transcript_json?: Json
+          p_transcription_seconds?: number
+        }
+        Returns: {
+          session_id: string
+          session_remaining_seconds: number
+        }[]
+      }
       get_user_verb_forest: {
         Args: { p_language: string }
         Returns: {
@@ -460,6 +640,13 @@ export type Database = {
           normalized_lemma: string
           parent_id: string
           root_id: string
+        }[]
+      }
+      start_voice_session: {
+        Args: { p_language: string }
+        Returns: {
+          reserved_seconds: number
+          session_id: string
         }[]
       }
       record_learning_result:
@@ -549,7 +736,12 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      voice_session_status:
+        | "created"
+        | "active"
+        | "completed"
+        | "failed"
+        | "abandoned"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -679,6 +871,14 @@ export const Constants = {
     Enums: {},
   },
   public: {
-    Enums: {},
+    Enums: {
+      voice_session_status: [
+        "created",
+        "active",
+        "completed",
+        "failed",
+        "abandoned",
+      ],
+    },
   },
 } as const

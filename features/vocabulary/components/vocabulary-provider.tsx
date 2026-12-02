@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { nextState, scheduleNextReview } from "@/features/learning/rules";
@@ -78,8 +71,12 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
   const [seededLanguages, setSeededLanguages] = useState<LearningLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const hideGuide = useCallback(() => setShowGuide(false), []);
-  const load = useCallback(async () => {
+
+  function hideGuide() {
+    setShowGuide(false);
+  }
+
+  async function load() {
     try {
       const data = await vocabularyRepository.loadCourseData();
       setLanguage(data.language);
@@ -99,7 +96,8 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     } finally {
       setLoading(false);
     }
-  }, []);
+  }
+
   useEffect(() => {
     if (isAuthPage) {
       setLoading(false);
@@ -108,7 +106,7 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
 
     setLoading(true);
     void load();
-  }, [isAuthPage, load]);
+  }, [isAuthPage]);
   const changeLearningLanguage = async (nextLanguage: LearningLanguage) => {
     if (nextLanguage === language || switchingLanguage) return;
 
@@ -137,8 +135,13 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     }
   };
 
-  const openSeed = useCallback(() => setShowSeed(true), []);
-  const closeSeed = useCallback(() => setShowSeed(false), []);
+  function openSeed() {
+    setShowSeed(true);
+  }
+
+  function closeSeed() {
+    setShowSeed(false);
+  }
 
   const seedVocabularyCERF = async (level: CERF) => {
     const result = await seedUserVocabulary(level, language);
@@ -241,43 +244,30 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     );
     setReviews((all) => [...savedReviews, ...all]);
   };
-  const value = useMemo(
-    () => ({
-      language,
-      showGuide,
-      switchingLanguage,
-      words,
-      reviews,
-      loading,
-      error,
-      databaseConnected: isSupabaseConfigured,
-      hideGuide,
-      setLearningLanguage: changeLearningLanguage,
-      createWord,
-      createWords,
-      updateWord,
-      deleteWord,
-      seedVocabularyCERF,
-      showSeed,
-      seededLanguages,
-      openSeed,
-      closeSeed,
-      recordResult,
-      recordResults,
-      applyLearningResults,
-    }),
-    [
-      language,
-      showGuide,
-      switchingLanguage,
-      showSeed,
-      seededLanguages,
-      words,
-      reviews,
-      loading,
-      error,
-    ],
-  );
+  const value = {
+    language,
+    showGuide,
+    switchingLanguage,
+    words,
+    reviews,
+    loading,
+    error,
+    databaseConnected: isSupabaseConfigured,
+    hideGuide,
+    setLearningLanguage: changeLearningLanguage,
+    createWord,
+    createWords,
+    updateWord,
+    deleteWord,
+    seedVocabularyCERF,
+    showSeed,
+    seededLanguages,
+    openSeed,
+    closeSeed,
+    recordResult,
+    recordResults,
+    applyLearningResults,
+  };
   return (
     <VocabularyContext.Provider value={value}>{children}</VocabularyContext.Provider>
   );

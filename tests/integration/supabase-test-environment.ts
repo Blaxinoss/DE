@@ -32,14 +32,23 @@ export function createSupabaseTestEnvironment(): SupabaseTestEnvironment {
   const secretKey = requiredTestVariable("TEST_SUPABASE_SECRET_KEY");
   const applicationUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const applicationSecret = process.env.SUPABASE_SECRET_KEY?.trim();
+  const allowApplicationProject = process.env.TEST_ALLOW_APPLICATION_PROJECT === "true";
 
-  if (applicationUrl && normalizeUrl(url) === normalizeUrl(applicationUrl)) {
+  if (
+    !allowApplicationProject &&
+    applicationUrl &&
+    normalizeUrl(url) === normalizeUrl(applicationUrl)
+  ) {
     throw new Error(
       "Integration tests refused to use the application Supabase project.",
     );
   }
 
-  if (applicationSecret && secretKey === applicationSecret) {
+  if (
+    !allowApplicationProject &&
+    applicationSecret &&
+    secretKey === applicationSecret
+  ) {
     throw new Error(
       "Integration tests refused to use the application Supabase secret key.",
     );
