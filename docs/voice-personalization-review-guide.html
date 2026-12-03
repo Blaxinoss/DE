@@ -1401,12 +1401,12 @@
           <h2>Testing strategy and current evidence</h2>
           <div class="grid-4">
             <div class="card">
-              <div class="metric">106</div>
-              <div class="label">Feature + library tests passed</div>
+              <div class="metric">107</div>
+              <div class="label">Full release tests passed</div>
             </div>
             <div class="card">
-              <div class="metric">15</div>
-              <div class="label">Voice DB integration tests passed</div>
+              <div class="metric">659</div>
+              <div class="label">Assertions passed</div>
             </div>
             <div class="card">
               <div class="metric">0</div>
@@ -1541,9 +1541,233 @@
 
         <section
           class="chapter"
-          id="limits"
+          id="production-release"
         >
           <span class="chapter-number">Chapter 16</span>
+          <h2>From the final UI pass to production</h2>
+          <p>
+            The release was not treated as a final code push. The last phase combined a
+            conversation-focused UI pass, stricter tutor behavior, full regression
+            verification, a recoverable database rollout, and a monitored Vercel
+            deployment. This chapter records the actual release path so the next change
+            can follow the same safety boundary.
+          </p>
+
+          <div class="callout good">
+            <strong>Release outcome:</strong> commit <code>0369d89</code> became the
+            production <code>main</code>, Vercel reported a successful production
+            deployment, and the production Supabase migration history matched the
+            repository through <code>20261203001000</code>.
+          </div>
+
+          <h3>1) The transcript became the primary surface</h3>
+          <div class="grid-2">
+            <article class="card">
+              <h3>Before</h3>
+              <p>
+                The main area was dominated by a large microphone treatment while the
+                transcript lived in a narrow secondary column. The visual hierarchy
+                emphasized the input device rather than the conversation itself.
+              </p>
+            </article>
+            <article class="card">
+              <h3>After</h3>
+              <p>
+                The transcript occupies the central reading area. Status, remaining
+                time, and call controls sit in a compact top bar, while setup details
+                remain secondary. The result reads like a live conversation surface, not
+                a generic AI dashboard.
+              </p>
+            </article>
+          </div>
+          <ul class="checklist">
+            <li>The oversized microphone orb was removed.</li>
+            <li>Conversation controls remain visible without competing with speech.</li>
+            <li>The transcript auto-scrolls as new learner and tutor turns arrive.</li>
+            <li>
+              Speaker identity comes from typography, spacing, and a restrained
+              timeline.
+            </li>
+            <li>
+              A speech-recognition disclaimer explains that transcription may be
+              imperfect.
+            </li>
+          </ul>
+
+          <h3>2) The tutor was made deliberately shorter</h3>
+          <p>
+            Real transcripts showed that the tutor could occupy too much of a speaking
+            session with praise, paraphrasing, topic menus, and long follow-up prompts.
+            The prompt contract was tightened around learner speaking time:
+          </p>
+          <div class="grid-3">
+            <article class="card">
+              <h3>Normal turn</h3>
+              <p>At most two sentences and roughly 25 words.</p>
+            </article>
+            <article class="card">
+              <h3>Requested explanation</h3>
+              <p>At most three sentences and roughly 45 words.</p>
+            </article>
+            <article class="card">
+              <h3>Correction</h3>
+              <p>
+                Correct only a clear error from the latest utterance, then continue.
+              </p>
+            </article>
+          </div>
+          <p>
+            The tutor now chooses one natural direction instead of presenting a menu,
+            avoids filler praise and unnecessary paraphrase, and never invents a
+            correction from an uncertain transcript fragment.
+          </p>
+
+          <h3>3) Release-candidate verification</h3>
+          <div class="grid-4">
+            <div class="card">
+              <div class="metric">107</div>
+              <div class="label">Tests passed</div>
+            </div>
+            <div class="card">
+              <div class="metric">659</div>
+              <div class="label">Assertions passed</div>
+            </div>
+            <div class="card">
+              <div class="metric">0</div>
+              <div class="label">Test failures</div>
+            </div>
+            <div class="card">
+              <div class="metric">8</div>
+              <div class="label">Production migrations</div>
+            </div>
+          </div>
+          <p>
+            The final branch also passed TypeScript type checking and a clean Next.js
+            production build. A Vercel preview succeeded before <code>main</code> was
+            updated. Integration tests stayed on the dedicated test database; they were
+            not rerun against production because creating disposable users and sessions
+            there would add risk without improving coverage.
+          </p>
+
+          <h3>4) A verified backup came before every database write</h3>
+          <p>
+            The repository's PostgreSQL backup script ran against the confirmed
+            production project reference <code>zayxydeunbbressyqklc</code>. It produced
+            five non-empty files and a SHA-256 checksum for each one:
+          </p>
+          <div class="file-map">
+            <div class="file-row">
+              <code>roles.sql</code><span>Portable custom-role definitions.</span>
+            </div>
+            <div class="file-row">
+              <code>schema.sql</code
+              ><span>Application schema outside Supabase-managed schemas.</span>
+            </div>
+            <div class="file-row">
+              <code>data.sql</code
+              ><span>Application data, Auth users, and Storage metadata.</span>
+            </div>
+            <div class="file-row">
+              <code>history_schema.sql</code><span>Migration-history schema.</span>
+            </div>
+            <div class="file-row">
+              <code>history_data.sql</code><span>Applied migration records.</span>
+            </div>
+          </div>
+          <div class="callout warn">
+            PostgreSQL backups contain Storage metadata, not the binary objects stored
+            by Supabase Storage, and they do not contain dashboard-level project
+            settings. Those resources need their own recovery policy.
+          </div>
+
+          <h3>5) Production migrations were previewed, then applied</h3>
+          <p>
+            The CLI was linked to the confirmed production project. A migration list and
+            <code>db push --linked --dry-run</code> first proved that exactly eight
+            repository migrations were pending. Only then were they applied:
+          </p>
+          <ol>
+            <li>
+              <code>20261130203459</code> — voice quotas, sessions, and core RPCs.
+            </li>
+            <li>
+              <code>20261201000000</code> — stale-session recovery and heartbeats.
+            </li>
+            <li><code>20261201001000</code> — reconciliation for existing sessions.</li>
+            <li><code>20261202000000</code> — usage and transcript checkpoints.</li>
+            <li>
+              <code>20261202182503</code> — learner language and CEFR preferences.
+            </li>
+            <li>
+              <code>20261202200000</code> — preference constraints and narrower RLS.
+            </li>
+            <li><code>20261203000000</code> — persisted session reviews and RPCs.</li>
+            <li>
+              <code>20261203001000</code> — corrected review-model persistence
+              signature.
+            </li>
+          </ol>
+          <p>
+            A post-deploy read-only audit verified the three required tables, five voice
+            checkpoint/review columns, all eight voice RPC names, the CEFR preference
+            fields, and three ownership policies. A second migration listing showed
+            every local version matched its remote production version.
+          </p>
+
+          <h3>6) Runtime configuration and application deployment</h3>
+          <p>
+            Vercel Production received the required OpenAI configuration before the
+            branch reached <code>main</code>. Only <code>OPENAI_API_KEY</code> is
+            strictly required by the runtime; the selected model, voice, and
+            transcription model can override documented defaults. Gemini remains
+            responsible only for the post-session review.
+          </p>
+          <pre><code>OPENAI_API_KEY
+OPENAI_REALTIME_MODEL
+OPENAI_REALTIME_VOICE
+OPENAI_TRANSCRIPTION_MODEL
+GEMINI_API_KEY</code></pre>
+          <p>
+            GitHub integration access could read status checks but could not create a
+            pull request. Because the release branch was zero commits behind
+            <code>main</code>, it was pushed as a normal fast-forward from
+            <code>f0e6518</code> to <code>0369d89</code>. No force push was used. Vercel
+            then built a distinct Production deployment and returned
+            <code>success</code>.
+          </p>
+
+          <h3>7) The live quota contract</h3>
+          <div class="grid-2">
+            <article class="card">
+              <h3>Initial grant</h3>
+              <p>
+                A learner receives <strong>300 seconds</strong> the first time quota is
+                requested or a session starts. The row is created lazily with
+                <code>ON CONFLICT DO NOTHING</code>, so the grant cannot repeat on every
+                visit.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Accounting</h3>
+              <p>
+                Available time is <code>granted - used - reserved</code>. Starting a
+                call reserves time; heartbeat and finalization persist actual progress
+                and release unused reservation without double charging.
+              </p>
+            </article>
+          </div>
+          <div class="callout warn">
+            The current product has no recurring grant, subscription refill, or admin
+            top-up flow. Five minutes is the complete lifetime trial quota until a
+            separate billing or entitlement decision adds more time.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="limits"
+        >
+          <span class="chapter-number">Chapter 17</span>
           <h2>Current limits and sensible next steps</h2>
           <div class="grid-2">
             <article class="card">
@@ -1645,6 +1869,7 @@
           <li><a href="#security-failure">Security &amp; failures</a></li>
           <li><a href="#testing">Testing</a></li>
           <li><a href="#files">File map</a></li>
+          <li><a href="#production-release">Production release</a></li>
           <li><a href="#limits">Limits &amp; next steps</a></li>
         </ol>
       </aside>
