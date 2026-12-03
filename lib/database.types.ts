@@ -12,31 +12,6 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.18"
   }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
-  }
   public: {
     Tables: {
       activation_attempts: {
@@ -45,7 +20,7 @@ export type Database = {
           correct: boolean
           corrected_answer: string | null
           created_at: string
-          errors_json: Json
+          errors_json: NonNullable<Json>
           evaluator_version: number
           feedback_ar: string
           grammar_score: number
@@ -57,12 +32,13 @@ export type Database = {
           naturalness_score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           correct: boolean
           corrected_answer?: string | null
           created_at?: string
-          errors_json?: Json
+          errors_json?: NonNullable<Json>
           evaluator_version: number
           feedback_ar: string
           grammar_score: number
@@ -79,7 +55,7 @@ export type Database = {
           correct?: boolean
           corrected_answer?: string | null
           created_at?: string
-          errors_json?: Json
+          errors_json?: NonNullable<Json>
           evaluator_version?: number
           feedback_ar?: string
           grammar_score?: number
@@ -109,6 +85,7 @@ export type Database = {
           vocabulary_id: string | null
           word_snapshot: string
         }
+        ComputedFields: never
         Insert: {
           attempt_id: string
           collocation_correct: boolean
@@ -170,6 +147,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           request_count?: number
@@ -194,7 +172,7 @@ export type Database = {
           commonness: string | null
           created_at: string
           example: string | null
-          grammar_json: Json
+          grammar_json: NonNullable<Json>
           id: string
           language: string
           level_cerf: string | null
@@ -210,6 +188,7 @@ export type Database = {
           verb_tree_node_id: string | null
           word: string
         }
+        ComputedFields: never
         Insert: {
           audio_config_version?: number | null
           audio_generated_at?: string | null
@@ -219,7 +198,7 @@ export type Database = {
           commonness?: string | null
           created_at?: string
           example?: string | null
-          grammar_json?: Json
+          grammar_json?: NonNullable<Json>
           id?: string
           language: string
           level_cerf?: string | null
@@ -244,7 +223,7 @@ export type Database = {
           commonness?: string | null
           created_at?: string
           example?: string | null
-          grammar_json?: Json
+          grammar_json?: NonNullable<Json>
           id?: string
           language?: string
           level_cerf?: string | null
@@ -279,6 +258,7 @@ export type Database = {
           reviewed_at: string
           vocabulary_id: string
         }
+        ComputedFields: never
         Insert: {
           activation_attempt_id?: string | null
           id?: string
@@ -305,6 +285,28 @@ export type Database = {
           },
         ]
       }
+      user_language_preferences: {
+        Row: {
+          cefr_level: Database["public"]["Enums"]["cefr_level"]
+          language: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cefr_level: Database["public"]["Enums"]["cefr_level"]
+          language: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cefr_level?: Database["public"]["Enums"]["cefr_level"]
+          language?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           learning_language: string
@@ -313,6 +315,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           learning_language?: string
           seeded_languages?: string[] | null
@@ -339,6 +342,7 @@ export type Database = {
           parent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -367,6 +371,72 @@ export type Database = {
           },
         ]
       }
+      vocabulary: {
+        Row: {
+          chunk: string | null
+          commonness: string | null
+          created_at: string
+          example: string | null
+          grammar_json: NonNullable<Json>
+          id: string
+          language: string
+          lexicon_id: string | null
+          meaning_ar: string
+          next_review_at: string | null
+          state: string
+          target: string
+          type: string
+          updated_at: string
+          user_id: string
+          word: string
+        }
+        ComputedFields: never
+        Insert: {
+          chunk?: string | null
+          commonness?: string | null
+          created_at?: string
+          example?: string | null
+          grammar_json?: NonNullable<Json>
+          id?: string
+          language?: string
+          lexicon_id?: string | null
+          meaning_ar?: string
+          next_review_at?: string | null
+          state?: string
+          target: string
+          type: string
+          updated_at?: string
+          user_id?: string
+          word: string
+        }
+        Update: {
+          chunk?: string | null
+          commonness?: string | null
+          created_at?: string
+          example?: string | null
+          grammar_json?: NonNullable<Json>
+          id?: string
+          language?: string
+          lexicon_id?: string | null
+          meaning_ar?: string
+          next_review_at?: string | null
+          state?: string
+          target?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+          word?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vocabulary_lexicon_id_fkey"
+            columns: ["lexicon_id"]
+            isOneToOne: false
+            referencedRelation: "global_lexicon"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_quotas: {
         Row: {
           created_at: string
@@ -376,6 +446,7 @@ export type Database = {
           used_seconds: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_seconds?: number
@@ -415,16 +486,20 @@ export type Database = {
           output_tokens: number
           provider_session_id: string | null
           reserved_seconds: number
+          review_json: Json | null
+          review_model: string | null
+          reviewed_at: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["voice_session_status"]
           total_tokens: number
-          transcript_json: Json
+          transcript_json: NonNullable<Json>
           transcription_model: string | null
           transcription_seconds: number
           updated_at: string
           user_id: string
           voice: string | null
         }
+        ComputedFields: never
         Insert: {
           cached_input_audio_tokens?: number
           cached_input_text_tokens?: number
@@ -445,10 +520,13 @@ export type Database = {
           output_tokens?: number
           provider_session_id?: string | null
           reserved_seconds?: number
+          review_json?: Json | null
+          review_model?: string | null
+          reviewed_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["voice_session_status"]
           total_tokens?: number
-          transcript_json?: Json
+          transcript_json?: NonNullable<Json>
           transcription_model?: string | null
           transcription_seconds?: number
           updated_at?: string
@@ -475,10 +553,13 @@ export type Database = {
           output_tokens?: number
           provider_session_id?: string | null
           reserved_seconds?: number
+          review_json?: Json | null
+          review_model?: string | null
+          reviewed_at?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["voice_session_status"]
           total_tokens?: number
-          transcript_json?: Json
+          transcript_json?: NonNullable<Json>
           transcription_model?: string | null
           transcription_seconds?: number
           updated_at?: string
@@ -486,71 +567,6 @@ export type Database = {
           voice?: string | null
         }
         Relationships: []
-      }
-      vocabulary: {
-        Row: {
-          chunk: string | null
-          commonness: string | null
-          created_at: string
-          example: string | null
-          grammar_json: Json
-          id: string
-          language: string
-          lexicon_id: string | null
-          meaning_ar: string
-          next_review_at: string | null
-          state: string
-          target: string
-          type: string
-          updated_at: string
-          user_id: string
-          word: string
-        }
-        Insert: {
-          chunk?: string | null
-          commonness?: string | null
-          created_at?: string
-          example?: string | null
-          grammar_json?: Json
-          id?: string
-          language?: string
-          lexicon_id?: string | null
-          meaning_ar?: string
-          next_review_at?: string | null
-          state?: string
-          target: string
-          type: string
-          updated_at?: string
-          user_id?: string
-          word: string
-        }
-        Update: {
-          chunk?: string | null
-          commonness?: string | null
-          created_at?: string
-          example?: string | null
-          grammar_json?: Json
-          id?: string
-          language?: string
-          lexicon_id?: string | null
-          meaning_ar?: string
-          next_review_at?: string | null
-          state?: string
-          target?: string
-          type?: string
-          updated_at?: string
-          user_id?: string
-          word?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "vocabulary_lexicon_id_fkey"
-            columns: ["lexicon_id"]
-            isOneToOne: false
-            referencedRelation: "global_lexicon"
-            referencedColumns: ["id"]
-          },
-        ]
       }
     }
     Views: {
@@ -596,27 +612,9 @@ export type Database = {
           session_id: string
         }[]
       }
-      get_remaining_seconds: { Args: never; Returns: number }
-      heartbeat_voice_session: {
-        Args: {
-          p_cached_input_audio_tokens?: number
-          p_cached_input_text_tokens?: number
-          p_cached_input_tokens?: number
-          p_input_audio_tokens?: number
-          p_input_text_tokens?: number
-          p_input_tokens?: number
-          p_output_audio_tokens?: number
-          p_output_text_tokens?: number
-          p_output_tokens?: number
-          p_session_id: string
-          p_total_tokens?: number
-          p_transcript_json?: Json
-          p_transcription_seconds?: number
-        }
-        Returns: {
-          session_id: string
-          session_remaining_seconds: number
-        }[]
+      get_remaining_seconds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       get_user_verb_forest: {
         Args: { p_language: string }
@@ -642,11 +640,33 @@ export type Database = {
           root_id: string
         }[]
       }
-      start_voice_session: {
-        Args: { p_language: string }
+      get_voice_session_review_source: {
+        Args: { p_session_id: string }
         Returns: {
-          reserved_seconds: number
+          language: string
+          review_json: Json
+          transcript_json: Json
+        }[]
+      }
+      heartbeat_voice_session: {
+        Args: {
+          p_cached_input_audio_tokens?: number
+          p_cached_input_text_tokens?: number
+          p_cached_input_tokens?: number
+          p_input_audio_tokens?: number
+          p_input_text_tokens?: number
+          p_input_tokens?: number
+          p_output_audio_tokens?: number
+          p_output_text_tokens?: number
+          p_output_tokens?: number
+          p_session_id: string
+          p_total_tokens?: number
+          p_transcript_json?: Json
+          p_transcription_seconds?: number
+        }
+        Returns: {
           session_id: string
+          session_remaining_seconds: number
         }[]
       }
       record_learning_result:
@@ -674,6 +694,10 @@ export type Database = {
             Returns: Json
           }
       record_learning_results: { Args: { p_results: Json }; Returns: Json }
+      recover_stale_voice_session: {
+        Args: { p_now?: string; p_user_id: string }
+        Returns: undefined
+      }
       save_activation_history: {
         Args: { p_attempts: Json; p_word_results: Json }
         Returns: Json
@@ -694,7 +718,7 @@ export type Database = {
           commonness: string | null
           created_at: string
           example: string | null
-          grammar_json: Json
+          grammar_json: NonNullable<Json>
           id: string
           language: string
           level_cerf: string | null
@@ -717,6 +741,14 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      save_voice_session_review: {
+        Args: {
+          p_review_json: Json
+          p_review_model: string
+          p_session_id: string
+        }
+        Returns: Json
+      }
       search_global_lexicon: {
         Args: { p_language: string; p_limit?: number; p_query: string }
         Returns: {
@@ -734,8 +766,16 @@ export type Database = {
           word: string
         }[]
       }
+      start_voice_session: {
+        Args: { p_language: string }
+        Returns: {
+          reserved_seconds: number
+          session_id: string
+        }[]
+      }
     }
     Enums: {
+      cefr_level: "A1" | "A2" | "B1" | "B2" | "C1" | "C2"
       voice_session_status:
         | "created"
         | "active"
@@ -867,11 +907,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {
+      cefr_level: ["A1", "A2", "B1", "B2", "C1", "C2"],
       voice_session_status: [
         "created",
         "active",

@@ -97,7 +97,7 @@ function toVocabularyRow(
     type: draft.type,
     target: draft.target,
     state: draft.state,
-    grammar_json: draft.grammar as Json,
+    grammar_json: draft.grammar as NonNullable<Json>,
     commonness: draft.commonness,
     chunk: draft.chunk,
     example: draft.example,

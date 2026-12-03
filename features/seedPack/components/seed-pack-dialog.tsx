@@ -3,23 +3,15 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { BookOpenCheck, Check, LoaderCircle, Sparkles, X } from "lucide-react";
 import { languageDetails } from "@/features/learning/language-config";
-import { CERF, level_CERF } from "@/features/learning/types";
+import type { CEFRLevel } from "@/features/learning/types";
+import { CefrLevelPicker } from "@/features/learning/components/cefr-level-picker";
 import { useVocabulary } from "@/features/vocabulary/components/vocabulary-provider";
 
-const levelDescriptions: Record<CERF, string> = {
-  A1: "First everyday words",
-  A2: "Common daily situations",
-  B1: "Independent conversation",
-  B2: "Detailed, natural expression",
-  C1: "Advanced and precise language",
-  C2: "Nuanced, near-native vocabulary",
-};
-
 export function SeedPackDialog() {
-  const { language, seededLanguages, showSeed, closeSeed, seedVocabularyCERF } =
+  const { language, seededLanguages, showSeed, closeSeed, seedVocabularyCEFR } =
     useVocabulary();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [selectedLevel, setSelectedLevel] = useState<CERF | null>(null);
+  const [selectedLevel, setSelectedLevel] = useState<CEFRLevel | null>(null);
   const [saving, startSaving] = useTransition();
   const details = languageDetails[language];
   const alreadySeeded = seededLanguages.includes(language);
@@ -40,7 +32,7 @@ export function SeedPackDialog() {
     if (!selectedLevel || saving || alreadySeeded) return;
 
     startSaving(async () => {
-      await seedVocabularyCERF(selectedLevel);
+      await seedVocabularyCEFR(selectedLevel);
     });
   };
 
@@ -125,46 +117,13 @@ export function SeedPackDialog() {
           </div>
         ) : (
           <>
-            <fieldset className="mt-7">
-              <legend className="text-sm font-black text-[var(--ink)]">
-                Choose your current CEFR level
-              </legend>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {level_CERF.map((level) => {
-                  const selected = selectedLevel === level;
-                  return (
-                    <button
-                      key={level}
-                      type="button"
-                      className={`rounded-2xl border p-4 text-left transition ${
-                        selected
-                          ? "border-[var(--lime)] bg-[var(--lime-soft)]"
-                          : "border-[var(--line)] bg-[var(--panel-soft)] hover:border-[var(--blue-strong)]"
-                      }`}
-                      aria-pressed={selected}
-                      onClick={() => setSelectedLevel(level)}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-lg font-black text-[var(--ink)]">
-                          {level}
-                        </span>
-                        {selected && (
-                          <span className="grid size-5 place-items-center rounded-full bg-[var(--lime)] text-[#17200e]">
-                            <Check
-                              size={12}
-                              strokeWidth={3}
-                            />
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-1 block text-xs leading-5 text-[var(--muted)]">
-                        {levelDescriptions[level]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <div className="mt-7">
+              <CefrLevelPicker
+                value={selectedLevel}
+                onChange={setSelectedLevel}
+                disabled={saving}
+              />
+            </div>
           </>
         )}
 

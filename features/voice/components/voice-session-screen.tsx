@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AudioLines,
   Clock3,
@@ -10,12 +11,19 @@ import {
   PhoneOff,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
-import type { LearningLanguage } from "@/features/learning/types";
+import { toast } from "sonner";
+import {
+  getUserLanguageLevel,
+  type SetUserLanguageLevelResult,
+} from "@/features/learning/language-preference-actions";
+import type { CEFRLevel, LearningLanguage } from "@/features/learning/types";
 import { languageDetails } from "@/features/learning/language-config";
 import type { VoiceConnectionStatus } from "../types";
 import { useVoiceSession } from "../use-voice-session";
+import { VoiceLevelDialog } from "./voice-level-dialog";
+import { VoiceSessionReview } from "./voice-session-review";
+import { VoiceTranscript } from "./voice-transcript";
 
 const statusCopy: Record<VoiceConnectionStatus, { label: string; detail: string }> = {
   idle: {
@@ -55,7 +63,15 @@ function formatDuration(value: number | null) {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
-export function VoiceSessionScreen({ language }: { language: LearningLanguage }) {
+export function VoiceSessionScreen({
+  language,
+  saveLanguageLevel,
+}: {
+  language: LearningLanguage;
+  saveLanguageLevel(level: CEFRLevel): Promise<SetUserLanguageLevelResult>;
+}) {
+  const [checkingLevel, setCheckingLevel] = useState(false);
+  const [showLevelDialog, setShowLevelDialog] = useState(false);
   const details = languageDetails[language];
   const session = useVoiceSession(language);
   const copy = statusCopy[session.status];
@@ -65,115 +81,154 @@ export function VoiceSessionScreen({ language }: { language: LearningLanguage })
   );
   const displayedSeconds = active ? session.secondsRemaining : session.availableSeconds;
 
+  async function start() {
+    if (checkingLevel) return;
+
+    setCheckingLevel(true);
+    const result = await getUserLanguageLevel(language);
+    setCheckingLevel(false);
+
+    if (!result.ok) {
+      toast.error("Could not check your language level", {
+        description: result.message,
+      });
+      return;
+    }
+
+    if (!result.level) {
+      setShowLevelDialog(true);
+      return;
+    }
+
+    await session.start();
+  }
+
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(280px,.65fr)]">
-      <section className="surface relative overflow-hidden p-6 sm:p-8">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(circle_at_50%_0%,rgba(113,136,232,.2),transparent_68%)]" />
-        <div className="relative flex min-h-[31rem] flex-col items-center justify-center text-center">
-          <span
-            className={`mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-extrabold ${
-              active
-                ? "border-[#2f5d53] bg-[#17352f] text-[var(--teal)]"
-                : session.status === "error"
-                  ? "border-[#70464d] bg-[var(--danger-soft)] text-[var(--danger)]"
-                  : "border-[var(--blue-line)] bg-[var(--blue-soft)] text-[var(--blue)]"
-            }`}
-          >
-            <span
-              className={`size-2 rounded-full bg-current ${active ? "animate-pulse" : ""}`}
-            />
-            {copy.label}
-          </span>
+      <section className="surface overflow-hidden">
+        <div className="relative border-b border-[var(--line)] px-5 py-5 sm:px-6">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_8%_0%,rgba(113,136,232,.14),transparent_23rem)]" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <span
+                className={`grid size-11 shrink-0 place-items-center rounded-xl border ${
+                  active
+                    ? "border-[#355a50] bg-[#152a25] text-[var(--teal)]"
+                    : session.status === "error"
+                      ? "border-[#70464d] bg-[var(--danger-soft)] text-[var(--danger)]"
+                      : "border-[var(--blue-line)] bg-[var(--blue-soft)] text-[var(--blue)]"
+                }`}
+              >
+                {busy ? (
+                  <LoaderCircle
+                    className="animate-spin"
+                    size={20}
+                  />
+                ) : active ? (
+                  <AudioLines
+                    className={session.isResponseInProgress ? "animate-pulse" : ""}
+                    size={21}
+                  />
+                ) : (
+                  <Mic size={20} />
+                )}
+              </span>
 
-          <div
-            className={`relative grid size-36 place-items-center rounded-full border shadow-[0_24px_70px_rgba(0,0,0,.35)] transition sm:size-40 ${
-              active
-                ? "border-[#3b665c] bg-[radial-gradient(circle,#28493f,#14251f_68%)] text-[var(--teal)]"
-                : "border-[#344a70] bg-[radial-gradient(circle,#263a63,#172238_68%)] text-[var(--blue)]"
-            }`}
-          >
-            {busy ? (
-              <LoaderCircle
-                className="animate-spin"
-                size={48}
-                strokeWidth={1.8}
-              />
-            ) : active ? (
-              <AudioLines
-                className={session.isResponseInProgress ? "animate-pulse" : ""}
-                size={52}
-                strokeWidth={1.8}
-              />
-            ) : (
-              <Mic
-                size={50}
-                strokeWidth={1.8}
-              />
-            )}
-            {active && (
-              <span className="absolute inset-[-10px] -z-10 animate-pulse rounded-full border border-[#356157]/45" />
-            )}
+              <div className="min-w-0">
+                <p
+                  className={`flex items-center gap-2 text-xs font-black uppercase tracking-[.13em] ${
+                    active
+                      ? "text-[var(--teal)]"
+                      : session.status === "error"
+                        ? "text-[var(--danger)]"
+                        : "text-[var(--blue)]"
+                  }`}
+                >
+                  <span
+                    className={`size-1.5 rounded-full bg-current ${active ? "animate-pulse" : ""}`}
+                  />
+                  {copy.label}
+                </p>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-[var(--muted)]">
+                  {copy.detail}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+              <div className="mr-1 border-r border-[var(--line)] pr-4">
+                <p className="text-[9px] font-black uppercase tracking-[.15em] text-[var(--muted)]">
+                  {active ? "Remaining" : "Available"}
+                </p>
+                <p className="mt-0.5 text-2xl font-black tracking-[-.05em] tabular-nums text-[var(--ink)]">
+                  {formatDuration(displayedSeconds)}
+                </p>
+              </div>
+
+              {active ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={session.toggleMute}
+                  >
+                    {session.isMuted ? <Mic size={18} /> : <MicOff size={18} />}
+                    {session.isMuted ? "Unmute" : "Mute"}
+                  </button>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--danger)] px-4 py-2.5 text-sm font-extrabold text-[#291316] transition hover:-translate-y-0.5 hover:bg-[#f3a49c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#f5b7b1]"
+                    onClick={() => void session.end()}
+                  >
+                    <PhoneOff size={18} />
+                    End session
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary min-w-36"
+                  onClick={() => void start()}
+                  disabled={busy || checkingLevel || session.availableSeconds === 0}
+                >
+                  {checkingLevel ? (
+                    <LoaderCircle
+                      className="animate-spin"
+                      size={18}
+                    />
+                  ) : session.status === "ended" || session.status === "error" ? (
+                    <RotateCcw size={18} />
+                  ) : (
+                    <Mic size={18} />
+                  )}
+                  {session.status === "ended" || session.status === "error"
+                    ? "Try again"
+                    : "Talk now"}
+                </button>
+              )}
+            </div>
           </div>
-
-          <p className="mt-7 text-5xl font-black tracking-[-.06em] text-[var(--ink)] sm:text-6xl">
-            {formatDuration(displayedSeconds)}
-          </p>
-          <p className="mt-2 max-w-md leading-7 text-[var(--muted)]">{copy.detail}</p>
 
           {session.error && (
             <div
               role="alert"
-              className="mt-5 max-w-xl rounded-xl border border-[#70464d] bg-[var(--danger-soft)] px-4 py-3 text-sm font-semibold leading-6 text-[#f2b1ab]"
+              className="relative mt-4 rounded-xl border border-[#70464d] bg-[var(--danger-soft)] px-4 py-3 text-sm font-semibold leading-6 text-[#f2b1ab]"
             >
               {session.error}
             </div>
           )}
-
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            {active ? (
-              <>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={session.toggleMute}
-                >
-                  {session.isMuted ? <Mic size={18} /> : <MicOff size={18} />}
-                  {session.isMuted ? "Unmute" : "Mute"}
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--danger)] px-4 py-2.5 text-sm font-extrabold text-[#291316] transition hover:-translate-y-0.5 hover:bg-[#f3a49c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#f5b7b1]"
-                  onClick={() => void session.end()}
-                >
-                  <PhoneOff size={18} />
-                  End session
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="btn-primary min-w-44"
-                onClick={() => void session.start()}
-                disabled={busy || session.availableSeconds === 0}
-              >
-                {session.status === "ended" || session.status === "error" ? (
-                  <RotateCcw size={18} />
-                ) : (
-                  <Mic size={18} />
-                )}
-                {session.status === "ended" || session.status === "error"
-                  ? "Try again"
-                  : "Talk now"}
-              </button>
-            )}
-          </div>
-
-          <audio
-            ref={session.audioRef}
-            autoPlay
-            className="sr-only"
-          />
         </div>
+
+        <VoiceTranscript
+          entries={session.transcript}
+          status={session.status}
+        />
+
+        <audio
+          ref={session.audioRef}
+          autoPlay
+          className="sr-only"
+        />
       </section>
 
       <aside className="grid content-start gap-5">
@@ -215,48 +270,24 @@ export function VoiceSessionScreen({ language }: { language: LearningLanguage })
             </div>
           </div>
         </section>
-
-        <section className="surface p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="eyebrow">Live transcript</p>
-              <h2 className="mt-1 text-lg font-black">Conversation</h2>
-            </div>
-            <Sparkles
-              size={20}
-              className="text-[var(--amber)]"
-            />
-          </div>
-
-          {session.transcript.length ? (
-            <div
-              className="mt-5 max-h-80 space-y-3 overflow-y-auto pr-1"
-              aria-live="polite"
-            >
-              {session.transcript.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`rounded-xl border p-3 text-sm leading-6 ${
-                    entry.role === "user"
-                      ? "ml-5 border-[var(--blue-line)] bg-[var(--blue-soft)]"
-                      : "mr-5 border-[#355a50] bg-[#152a25]"
-                  }`}
-                >
-                  <p className="mb-1 text-[10px] font-black uppercase tracking-[.14em] text-[var(--muted)]">
-                    {entry.role === "user" ? "You" : "Wortweg tutor"}
-                  </p>
-                  <p>{entry.text}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="surface-muted mt-5 p-4 text-sm leading-6 text-[var(--muted)]">
-              Your words and the tutor&apos;s replies will appear here once the
-              conversation starts.
-            </div>
-          )}
-        </section>
       </aside>
+
+      <VoiceSessionReview
+        review={session.review}
+        loading={session.isReviewLoading}
+        error={session.reviewError}
+      />
+
+      <VoiceLevelDialog
+        open={showLevelDialog}
+        language={language}
+        onClose={() => setShowLevelDialog(false)}
+        onSave={saveLanguageLevel}
+        onSaved={() => {
+          setShowLevelDialog(false);
+          void session.start();
+        }}
+      />
     </div>
   );
 }

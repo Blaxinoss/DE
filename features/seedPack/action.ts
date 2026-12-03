@@ -2,11 +2,10 @@
 
 import type { Database } from "@/lib/database.types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import {
-  CERF,
+import { cefrLevels, learningLanguages } from "@/features/learning/types";
+import type {
+  CEFRLevel,
   LearningLanguage,
-  learningLanguages,
-  level_CERF,
   Vocabulary,
 } from "@/features/learning/types";
 
@@ -17,10 +16,10 @@ type SeedPackResult =
   | { ok: false; error: string };
 
 export async function seedUserVocabulary(
-  cefr: CERF,
+  cefr: CEFRLevel,
   language: LearningLanguage,
 ): Promise<SeedPackResult> {
-  if (!level_CERF.includes(cefr) || !learningLanguages.includes(language)) {
+  if (!cefrLevels.includes(cefr) || !learningLanguages.includes(language)) {
     return { ok: false, error: "Invalid language or CEFR level." };
   }
 
@@ -65,6 +64,23 @@ export async function seedUserVocabulary(
       ok: false,
       error: `No ${language.toUpperCase()} ${cefr} starter words are available.`,
     };
+  }
+
+  const { error: levelPreferenceError } = await client
+    .from("user_language_preferences")
+    .upsert(
+      {
+        user_id: user.id,
+        language,
+        cefr_level: cefr,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,language" },
+    );
+
+  if (levelPreferenceError) {
+    console.error("Could not save the user's language level.", levelPreferenceError);
+    return { ok: false, error: "Could not save your language level." };
   }
 
   const vocabularyRows: VocabularyInsert[] = lexiconRows.map((lexicon) => ({

@@ -21,6 +21,26 @@ export type VoiceTranscriptEntry = {
   createdAt: string;
 };
 
+export type VoiceSessionReview = {
+  summaryAr: string;
+  strengths: string[];
+  corrections: Array<{
+    original: string;
+    corrected: string;
+    explanationAr: string;
+    category:
+      | "grammar"
+      | "meaning"
+      | "word_choice"
+      | "word_order"
+      | "collocation"
+      | "naturalness";
+    severity: "minor" | "important";
+  }>;
+  reviewPoints: string[];
+  nextPracticeAr: string;
+};
+
 export type VoiceUsageTotals = {
   inputTokens: number;
   inputTextTokens: number;

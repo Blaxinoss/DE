@@ -18,8 +18,18 @@ import {
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { signOut } from "@/features/auth/actions";
 import { OnboardingGuide } from "@/features/guide/components/Guide";
+import type { CEFRLevel } from "@/features/learning/types";
 import { SeedPackDialog } from "@/features/seedPack/components/seed-pack-dialog";
 import { useVocabulary } from "@/features/vocabulary/components/vocabulary-provider";
+
+const cefrLevelStyles: Record<CEFRLevel, string> = {
+  A1: "border-[#285149] bg-[#173b37] text-[#9be5d3]",
+  A2: "border-[#465d3a] bg-[#243021] text-[#a9c981]",
+  B1: "border-[var(--blue-line)] bg-[var(--blue-soft)] text-[var(--blue)]",
+  B2: "border-[#49466b] bg-[#25233a] text-[#b4addd]",
+  C1: "border-[#66542e] bg-[#30291b] text-[#e9ca82]",
+  C2: "border-[#70464d] bg-[var(--danger-soft)] text-[#f2a098]",
+};
 
 const nav = [
   { href: "/dashboard", label: "Today", icon: LayoutDashboard },
@@ -32,6 +42,7 @@ const nav = [
 ];
 
 function Brand() {
+  const { languageLevel } = useVocabulary();
   return (
     <Link
       href="/dashboard"
@@ -45,8 +56,17 @@ function Brand() {
         <span className="block text-lg font-black tracking-tight text-[var(--ink)]">
           Wortweg
         </span>
-        <span className="text-xs font-semibold text-[var(--muted)]">
-          learn → recall → active
+        <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]">
+          Your level
+          {languageLevel ? (
+            <span
+              className={`rounded-full border px-1.5 py-0.5 text-[10px] font-black ${cefrLevelStyles[languageLevel]}`}
+            >
+              {languageLevel}
+            </span>
+          ) : (
+            <span className="text-[10px] font-bold text-[#68778b]">Not set</span>
+          )}
         </span>
       </span>
     </Link>

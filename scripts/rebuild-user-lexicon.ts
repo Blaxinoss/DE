@@ -245,7 +245,7 @@ async function persistEntry(
       word: candidate.word,
       meaning_ar: candidate.meaningAr,
       type: candidate.type as WordType,
-      grammar_json: candidate.grammar as Json,
+      grammar_json: candidate.grammar as NonNullable<Json>,
       commonness: candidate.commonness,
       chunk: candidate.chunk,
       example: candidate.example,

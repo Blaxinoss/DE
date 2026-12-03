@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { CERF, LearningLanguage } from "@/features/learning/types";
+import type { CEFRLevel, LearningLanguage } from "@/features/learning/types";
 import { allSeedEntries } from "@/features/seedPack/packs";
 
 type PackState = "new" | "learning" | "recall";
 
 type PackEntry = {
   language: LearningLanguage;
-  level_cerf: CERF;
+  level_cerf: CEFRLevel;
   starter_state: PackState;
   sense_key: string;
   word: string;
@@ -18,7 +18,7 @@ const entries = allSeedEntries as PackEntry[];
 const expectedLevels = ["A1", "A2", "B1", "B2"] as const;
 const expectedLanguages = ["de", "en"] as const;
 
-function pack(language: LearningLanguage, level: CERF) {
+function pack(language: LearningLanguage, level: CEFRLevel) {
   return entries.filter(
     (entry) => entry.language === language && entry.level_cerf === level,
   );

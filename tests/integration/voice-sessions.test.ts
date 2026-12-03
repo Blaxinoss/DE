@@ -527,6 +527,92 @@ describe("voice session persistence", () => {
     }
   });
 
+  test("stores one owner-only session review idempotently", async () => {
+    const environment = createSupabaseTestEnvironment();
+    const users: TestUser[] = [];
+    try {
+      const owner = await prepareUser(environment, "review-owner", 5);
+      users.push(owner);
+      const attacker = await prepareUser(environment, "review-attacker", 5);
+      users.push(attacker);
+      const sessionId = await startAndActivate(owner);
+      const transcript = [
+        {
+          id: "review-user",
+          role: "user",
+          text: "Ich habe gestern ins Kino gegangen.",
+          createdAt: "2026-12-03T10:00:00.000Z",
+        },
+      ];
+      await finalize(owner, sessionId, { ...emptySnapshot, transcript });
+
+      const source = await owner.client.rpc("get_voice_session_review_source", {
+        p_session_id: sessionId,
+      });
+      expect(source.error).toBeNull();
+      expect(source.data).toEqual([
+        {
+          language: "de",
+          transcript_json: transcript,
+          review_json: null,
+        },
+      ]);
+
+      const firstReview = {
+        summaryAr: "محادثة جيدة مع خطأ مهم واحد.",
+        strengths: ["حاولت استخدام الماضي."],
+        corrections: [],
+        reviewPoints: ["راجع صيغة الماضي مع sein."],
+        nextPracticeAr: "تحدث عن نشاط فعلته أمس.",
+      };
+      const saved = await owner.client.rpc("save_voice_session_review", {
+        p_session_id: sessionId,
+        p_review_json: firstReview,
+        p_review_model: "integration-review-model",
+      });
+      expect(saved.error).toBeNull();
+      expect(saved.data).toEqual(firstReview);
+
+      const retried = await owner.client.rpc("save_voice_session_review", {
+        p_session_id: sessionId,
+        p_review_json: { summaryAr: "must not replace the first review" },
+        p_review_model: "different-model",
+      });
+      expect(retried.error).toBeNull();
+      expect(retried.data).toEqual(firstReview);
+
+      const attackerSource = await attacker.client.rpc(
+        "get_voice_session_review_source",
+        { p_session_id: sessionId },
+      );
+      expect(attackerSource.error).toBeNull();
+      expect(attackerSource.data).toEqual([]);
+
+      const attackerSave = await attacker.client.rpc("save_voice_session_review", {
+        p_session_id: sessionId,
+        p_review_json: { summaryAr: "unauthorized" },
+        p_review_model: "attacker-model",
+      });
+      expect(attackerSave.error?.message).toContain(
+        "Completed voice session not found",
+      );
+
+      const { data: stored, error: storedError } = await environment.admin
+        .from("voice_sessions")
+        .select("review_json, review_model, reviewed_at")
+        .eq("id", sessionId)
+        .single();
+      expect(storedError).toBeNull();
+      expect(stored).toMatchObject({
+        review_json: firstReview,
+        review_model: "integration-review-model",
+      });
+      expect(stored?.reviewed_at).toBeString();
+    } finally {
+      await deleteTestUsers(environment, users);
+    }
+  });
+
   test("serializes concurrent finalize requests without double charging", async () => {
     await withVoiceUser("concurrent-finalize", 6, async (environment, user) => {
       const sessionId = await startAndActivate(user);

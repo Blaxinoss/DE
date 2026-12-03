@@ -1,0 +1,1682 @@
+<!doctype html>
+<html
+  lang="en"
+  dir="ltr"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <meta
+      name="description"
+      content="A detailed engineering guide to Wortweg's personalized Realtime voice tutor and Gemini-powered post-session review."
+    />
+    <title>Wortweg — Voice Personalization &amp; Session Review</title>
+    <style>
+      :root {
+        --bg: #07101b;
+        --panel: #0d1826;
+        --panel-2: #122136;
+        --panel-3: #17273d;
+        --ink: #f3f6fb;
+        --soft: #c4cedd;
+        --muted: #8d9bb0;
+        --line: #263b56;
+        --blue: #91a8f7;
+        --blue-2: #7188e8;
+        --lime: #b9df72;
+        --gold: #e3c378;
+        --red: #ff9387;
+        --cyan: #74d4d2;
+        --violet: #c7a7ff;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(
+            circle at 8% 0%,
+            rgba(113, 136, 232, 0.15),
+            transparent 28rem
+          ),
+          radial-gradient(
+            circle at 95% 22%,
+            rgba(185, 223, 114, 0.06),
+            transparent 24rem
+          ),
+          var(--bg);
+        font-family: "Segoe UI", Inter, Arial, sans-serif;
+        line-height: 1.75;
+        font-size: 15.5px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      strong {
+        color: var(--ink);
+      }
+      code,
+      pre {
+        direction: ltr;
+        text-align: left;
+      }
+      code {
+        color: #d9e2ff;
+        background: rgba(145, 168, 247, 0.1);
+        border: 1px solid rgba(145, 168, 247, 0.16);
+        padding: 0.08em 0.38em;
+        border-radius: 6px;
+        font-family: Consolas, "Cascadia Code", monospace;
+        font-size: 0.9em;
+      }
+      pre {
+        overflow-x: auto;
+        margin: 16px 0;
+        padding: 18px 20px;
+        border: 1px solid #2b405d;
+        border-radius: 14px;
+        background: #08111d;
+        color: #dbe5f8;
+        line-height: 1.65;
+        font:
+          13px/1.65 Consolas,
+          "Cascadia Code",
+          monospace;
+        white-space: pre;
+      }
+      pre code {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        color: inherit;
+      }
+
+      #reading-progress {
+        position: fixed;
+        z-index: 100;
+        inset: 0 auto auto 0;
+        height: 4px;
+        width: 0;
+        background: linear-gradient(90deg, var(--blue), var(--lime));
+        box-shadow: 0 0 18px rgba(185, 223, 114, 0.45);
+      }
+
+      .layout {
+        width: min(1440px, 100%);
+        margin: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 292px;
+        gap: 28px;
+        padding: 28px;
+      }
+      main {
+        min-width: 0;
+      }
+      .sidebar {
+        position: sticky;
+        top: 18px;
+        align-self: start;
+        max-height: calc(100vh - 36px);
+        overflow-y: auto;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: rgba(10, 20, 33, 0.94);
+        backdrop-filter: blur(18px);
+        padding: 20px;
+      }
+      .sidebar .brand {
+        font-weight: 900;
+        font-size: 19px;
+      }
+      .sidebar .small {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 2px 0 16px;
+      }
+      .sidebar ol {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: toc;
+      }
+      .sidebar li {
+        counter-increment: toc;
+      }
+      .sidebar a {
+        display: grid;
+        grid-template-columns: 24px 1fr;
+        gap: 8px;
+        padding: 7px 8px;
+        border-radius: 9px;
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+      .sidebar a::before {
+        content: counter(toc, decimal-leading-zero);
+        color: var(--lime);
+        font-weight: 900;
+      }
+      .sidebar a:hover,
+      .sidebar a.active {
+        color: var(--ink);
+        background: var(--panel-2);
+        text-decoration: none;
+      }
+
+      .cover {
+        min-height: 88vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 30px;
+        padding: clamp(34px, 7vw, 78px);
+        background:
+          linear-gradient(140deg, rgba(113, 136, 232, 0.2), transparent 46%),
+          linear-gradient(340deg, rgba(185, 223, 114, 0.1), transparent 42%), #0a1421;
+        box-shadow: var(--shadow);
+      }
+      .cover::after {
+        content: "";
+        position: absolute;
+        width: 430px;
+        height: 430px;
+        right: -210px;
+        bottom: -230px;
+        border: 2px solid rgba(145, 168, 247, 0.2);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 54px rgba(145, 168, 247, 0.035),
+          0 0 0 108px rgba(145, 168, 247, 0.025);
+      }
+      .cover > * {
+        position: relative;
+        z-index: 1;
+      }
+      .eyebrow {
+        color: var(--lime);
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      h1 {
+        max-width: 900px;
+        margin: 18px 0;
+        font-size: clamp(42px, 6vw, 72px);
+        line-height: 1.05;
+        letter-spacing: -0.045em;
+      }
+      h2 {
+        margin: 0 0 20px;
+        font-size: 31px;
+        line-height: 1.25;
+        letter-spacing: -0.025em;
+      }
+      h3 {
+        margin: 28px 0 10px;
+        color: var(--blue);
+        font-size: 21px;
+      }
+      h4 {
+        margin: 20px 0 8px;
+        color: var(--lime);
+        font-size: 16px;
+      }
+      p {
+        margin: 8px 0 14px;
+        color: var(--soft);
+      }
+      li {
+        color: var(--soft);
+      }
+      .lead {
+        max-width: 790px;
+        color: var(--soft);
+        font-size: 21px;
+      }
+      .meta {
+        margin-top: 44px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .accent {
+        color: var(--lime);
+      }
+      .blue {
+        color: var(--blue);
+      }
+
+      .chapter {
+        margin-top: 30px;
+        padding: clamp(24px, 4vw, 40px);
+        border: 1px solid var(--line);
+        border-radius: 24px;
+        background: rgba(13, 24, 38, 0.94);
+        box-shadow: 0 16px 45px rgba(0, 0, 0, 0.12);
+        scroll-margin-top: 20px;
+      }
+      .chapter-number {
+        display: inline-flex;
+        margin-bottom: 12px;
+        color: var(--lime);
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .grid-2,
+      .grid-3,
+      .grid-4 {
+        display: grid;
+        gap: 14px;
+        margin: 18px 0;
+      }
+      .grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .grid-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .card {
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel-2);
+      }
+      .card h3,
+      .card h4 {
+        margin-top: 0;
+      }
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+      .metric {
+        color: var(--lime);
+        font-size: 27px;
+        font-weight: 900;
+      }
+      .label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+      }
+
+      .callout {
+        margin: 18px 0;
+        padding: 17px 19px;
+        border: 1px solid rgba(145, 168, 247, 0.26);
+        border-left: 4px solid var(--blue);
+        border-radius: 12px;
+        background: rgba(145, 168, 247, 0.07);
+      }
+      .callout.good {
+        border-color: rgba(185, 223, 114, 0.25);
+        border-left-color: var(--lime);
+        background: rgba(185, 223, 114, 0.055);
+      }
+      .callout.warn {
+        border-color: rgba(227, 195, 120, 0.27);
+        border-left-color: var(--gold);
+        background: rgba(227, 195, 120, 0.055);
+      }
+      .callout.danger {
+        border-color: rgba(255, 147, 135, 0.27);
+        border-left-color: var(--red);
+        background: rgba(255, 147, 135, 0.055);
+      }
+      .callout p:last-child {
+        margin-bottom: 0;
+      }
+
+      .flow {
+        display: flex;
+        align-items: stretch;
+        gap: 9px;
+        margin: 20px 0;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+      .flow .node {
+        flex: 1 0 145px;
+        min-width: 145px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: var(--panel-2);
+      }
+      .flow .node b {
+        display: block;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .flow .node small {
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .flow .arrow {
+        align-self: center;
+        color: var(--lime);
+        font-weight: 900;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+        margin: 18px 0;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 720px;
+        background: rgba(8, 17, 29, 0.42);
+      }
+      th,
+      td {
+        padding: 13px 15px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--ink);
+        background: var(--panel-2);
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      td {
+        color: var(--soft);
+        font-size: 14px;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border: 1px solid rgba(116, 212, 210, 0.25);
+        border-radius: 999px;
+        color: var(--cyan);
+        background: rgba(116, 212, 210, 0.07);
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .file-map {
+        display: grid;
+        gap: 9px;
+      }
+      .file-row {
+        display: grid;
+        grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+        gap: 16px;
+        padding: 13px 15px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: rgba(18, 33, 54, 0.64);
+      }
+      .file-row code {
+        align-self: start;
+        width: fit-content;
+      }
+      .file-row span {
+        color: var(--soft);
+      }
+      .checklist {
+        list-style: none;
+        padding: 0;
+      }
+      .checklist li {
+        position: relative;
+        padding: 6px 0 6px 28px;
+      }
+      .checklist li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: var(--lime);
+        font-weight: 900;
+      }
+      footer {
+        padding: 34px 8px 14px;
+        color: var(--muted);
+        text-align: center;
+        font-size: 12px;
+      }
+
+      @media (max-width: 1050px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: relative;
+          top: 0;
+          max-height: none;
+          order: -1;
+        }
+        .sidebar ol {
+          columns: 2;
+        }
+        .grid-4 {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (max-width: 720px) {
+        .layout {
+          padding: 14px;
+        }
+        .cover {
+          min-height: auto;
+          padding: 42px 26px;
+          border-radius: 22px;
+        }
+        .chapter {
+          padding: 23px 19px;
+          border-radius: 18px;
+        }
+        .grid-2,
+        .grid-3,
+        .grid-4 {
+          grid-template-columns: 1fr;
+        }
+        .sidebar ol {
+          columns: 1;
+        }
+        .file-row {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+      }
+      @media print {
+        .sidebar,
+        #reading-progress {
+          display: none;
+        }
+        .layout {
+          display: block;
+          padding: 0;
+        }
+        .cover,
+        .chapter {
+          box-shadow: none;
+          break-inside: avoid-page;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="reading-progress"></div>
+    <div class="layout">
+      <main>
+        <header class="cover">
+          <div class="eyebrow">Wortweg Engineering Guide · December 2026</div>
+          <h1>
+            Voice Personalization <span class="accent">&amp;</span> Session Review
+          </h1>
+          <p class="lead">
+            How the voice tutor turns existing learning evidence into a restrained
+            Realtime conversation prompt, then turns the completed transcript into a
+            structured, Arabic-language learning review—without turning conversation
+            into a quiz.
+          </p>
+          <p class="meta">
+            Scope: prompt assembly · candidate ranking · OpenAI Realtime · Gemini
+            structured output · Supabase persistence · client lifecycle · security ·
+            testing
+          </p>
+        </header>
+
+        <section
+          class="chapter"
+          id="purpose"
+        >
+          <span class="chapter-number">Chapter 01</span>
+          <h2>The product problem, not just the technical task</h2>
+          <p>
+            A generic language bot knows the selected language, but it does not know
+            what this learner can handle, what they recently struggled with, or how much
+            correction is useful before the conversation stops feeling like
+            conversation. The feature solves that gap with two separate loops:
+          </p>
+          <div class="grid-2">
+            <article class="card">
+              <h3>During the call</h3>
+              <p>
+                OpenAI Realtime receives a compact behavioral contract, the learner's
+                CEFR level, up to three evidence-backed vocabulary candidates, and at
+                most one recurring weakness.
+              </p>
+            </article>
+            <article class="card">
+              <h3>After the call</h3>
+              <p>
+                Gemini reviews the persisted transcript and returns a strict JSON object
+                containing evidence-based strengths, useful corrections, review
+                patterns, and one next practice goal.
+              </p>
+            </article>
+          </div>
+          <div class="callout good">
+            <strong>Core product rule:</strong> personalization influences the
+            conversation quietly. It does not become the agenda. The learner entered the
+            page to speak, not to negotiate with a tutor about what topic to choose or
+            complete a hidden vocabulary test.
+          </div>
+          <h3>Explicit non-goals</h3>
+          <ul>
+            <li>
+              Do not send the learner's entire vocabulary or learning history to the
+              model.
+            </li>
+            <li>Do not force every weak word into the current conversation.</li>
+            <li>
+              Do not correct punctuation, capitalization, spelling, or uncertain
+              speech-to-text artifacts.
+            </li>
+            <li>
+              Do not update learning scores automatically from the generated session
+              review.
+            </li>
+            <li>Do not make Gemini review generation part of quota finalization.</li>
+          </ul>
+        </section>
+
+        <section
+          class="chapter"
+          id="architecture"
+        >
+          <span class="chapter-number">Chapter 02</span>
+          <h2>Architecture at a glance</h2>
+          <p>
+            The implementation deliberately reuses the existing voice session,
+            vocabulary, review, and activation data. There is no React Context, no
+            second voice runtime, and no new personalization database model.
+          </p>
+          <div class="flow">
+            <div class="node"><b>Browser</b><small>Talk now + SDP offer</small></div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Session route</b><small>Auth + build prompt</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Supabase</b><small>Level + learning evidence</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>OpenAI Realtime</b><small>Personalized voice session</small>
+            </div>
+          </div>
+          <div class="flow">
+            <div class="node">
+              <b>Completed session</b><small>Persist transcript first</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Review route</b><small>Owner-only source load</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Gemini</b><small>Strict structured review</small></div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Review RPC</b><small>Write once, return saved value</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Review UI</b><small>Arabic feedback cards</small></div>
+          </div>
+          <h3>Why these are two separate AI jobs</h3>
+          <p>
+            Realtime optimizes for low-latency spoken interaction. Session review
+            optimizes for careful, transcript-wide analysis. Making the live model also
+            produce the final review would mix two different objectives, add spoken
+            latency, and make persistence harder to retry safely.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="data-selection"
+        >
+          <span class="chapter-number">Chapter 03</span>
+          <h2>What data enters personalization</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Window</th>
+                  <th>Use</th>
+                  <th>Why bounded</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>user_language_preferences</code></td>
+                  <td>One language row</td>
+                  <td>Required CEFR level</td>
+                  <td>The model needs an explicit difficulty ceiling.</td>
+                </tr>
+                <tr>
+                  <td><code>activation_attempts</code></td>
+                  <td>Latest 12</td>
+                  <td>Word performance + recurring error types</td>
+                  <td>Recent patterns matter more than an unlimited history.</td>
+                </tr>
+                <tr>
+                  <td><code>reviews</code></td>
+                  <td>Latest 40 weak outcomes</td>
+                  <td>Retrieval failures and help usage</td>
+                  <td>Only negative learning evidence is relevant here.</td>
+                </tr>
+                <tr>
+                  <td><code>vocabulary</code></td>
+                  <td>Up to 3 active rows</td>
+                  <td>Word, Arabic meaning, type, chunk, example</td>
+                  <td>Enough variety without hijacking prompt tokens.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Activation attempts and reviews are read through the authenticated Supabase
+            client and remain scoped by RLS. The vocabulary lookup also explicitly
+            requires the current <code>user_id</code>, selected language, and
+            <code>target = "active"</code>. Global lexicon rows are never sent directly.
+          </p>
+          <div class="callout warn">
+            <strong>Important schema boundary:</strong> the current vocabulary table
+            does not distinguish a manually added word from a seed-pack word. The
+            implementation therefore means “words in this user's vocabulary,” not
+            “manual entries only.” Adding a source column would be a separate product
+            decision, not something the prompt layer should guess.
+          </div>
+          <h3>Data intentionally excluded</h3>
+          <div class="grid-3">
+            <div class="card">
+              <h4>Full profile</h4>
+              <p>No email, identity data, quotas, or unrelated preferences.</p>
+            </div>
+            <div class="card">
+              <h4>Full history</h4>
+              <p>No unlimited attempts, transcripts, or vocabulary dumps.</p>
+            </div>
+            <div class="card">
+              <h4>Weak evidence</h4>
+              <p>No clean words and no spelling-only or generic “other” errors.</p>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="ranking"
+        >
+          <span class="chapter-number">Chapter 04</span>
+          <h2>How weak vocabulary is ranked</h2>
+          <p>
+            A candidate accumulates evidence from activation results and ordinary
+            reviews. Repeated failure naturally raises the score; recent evidence adds a
+            smaller bonus. This is a ranking heuristic, not a permanent learning score.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Evidence</th>
+                  <th>Base score</th>
+                  <th>Interpretation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Not used, or meaning incorrect</td>
+                  <td><strong>6</strong></td>
+                  <td>Strongest activation signal.</td>
+                </tr>
+                <tr>
+                  <td>Activation usage score ≤ 4</td>
+                  <td><strong>5</strong></td>
+                  <td>The word was attempted but weak.</td>
+                </tr>
+                <tr>
+                  <td>Grammar or collocation incorrect</td>
+                  <td><strong>4</strong></td>
+                  <td>Form or phrase integration failed.</td>
+                </tr>
+                <tr>
+                  <td>Unnatural usage or usage score &lt; 8</td>
+                  <td><strong>2</strong></td>
+                  <td>Useful, but lower priority.</td>
+                </tr>
+                <tr>
+                  <td>Review result: wrong / could_not_use</td>
+                  <td><strong>5</strong></td>
+                  <td>Direct retrieval failure.</td>
+                </tr>
+                <tr>
+                  <td>Review result: hint / needed_help</td>
+                  <td><strong>3</strong></td>
+                  <td>Partial retrieval weakness.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Recency and final selection</h3>
+          <ul>
+            <li>
+              Activation recency bonus starts at <code>2</code> and drops by
+              <code>0.2</code> per attempt index.
+            </li>
+            <li>
+              Review recency bonus starts at <code>1</code> and drops by
+              <code>0.05</code> per review index.
+            </li>
+            <li>
+              Scores accumulate per vocabulary ID, so repeated evidence outranks a
+              one-off event.
+            </li>
+            <li>The top 20 IDs are used only as a bounded lookup set.</li>
+            <li>Missing, inactive, wrong-language, or non-owned rows are discarded.</li>
+            <li>Only the first three surviving words enter the prompt.</li>
+          </ul>
+          <pre><code>ranked evidence → top 20 IDs → owned active vocabulary rows → preserve rank → top 3</code></pre>
+        </section>
+
+        <section
+          class="chapter"
+          id="weakness"
+        >
+          <span class="chapter-number">Chapter 05</span>
+          <h2>How one recurring weakness is selected</h2>
+          <p>
+            The same 12 activation attempts provide structured <code>errors_json</code>.
+            The builder rejects malformed entries, ignores <code>spelling</code> and
+            <code>other</code>, groups the remaining errors by type, and gives major
+            errors a weight of two versus one for minor errors.
+          </p>
+          <div class="flow">
+            <div class="node">
+              <b>Parse safely</b><small>Objects with a string type only</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Filter noise</b><small>No spelling or “other”</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Aggregate</b><small>Major = 2, minor = 1</small></div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Select one</b><small>Highest weighted type</small>
+            </div>
+          </div>
+          <p>
+            The first available <code>original → correction</code> pair may accompany
+            the type as context. The prompt tells the tutor only to react if the
+            weakness appears again. It must never manufacture an exercise merely because
+            historical data exists.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="prompt-contract"
+        >
+          <span class="chapter-number">Chapter 06</span>
+          <h2>The live tutor prompt is a behavioral contract</h2>
+          <p>
+            <code>createTutorInstructions</code> is pure: it receives language, CEFR
+            level, selected focus words, and an optional weakness, then returns one
+            structured instruction string. Database access stays in
+            <code>buildPersonalizedTutorInstructions</code>, which keeps ranking
+            testable separately from wording.
+          </p>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Conversation first</h3>
+              <p>
+                Continue from the learner, use one specific everyday opener only when
+                needed, and avoid topic menus.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Short spoken turns</h3>
+              <p>
+                One to three short sentences, at most one question, and enough room for
+                the learner to speak.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Level-aware language</h3>
+              <p>
+                Target-language conversation at the selected CEFR level; brief Arabic
+                only when asked or clearly stuck.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Selective correction</h3>
+              <p>
+                At most one useful correction per turn; minor errors are recast and
+                major or repeated errors are direct.
+              </p>
+            </div>
+            <div class="card">
+              <h3>No correction loop</h3>
+              <p>
+                A retry is requested at most once and only for an important or repeated
+                mistake.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Unclear audio</h3>
+              <p>
+                Ignore silence/background speech and ask one short clarification only
+                when the learner clearly addressed the tutor.
+              </p>
+            </div>
+          </div>
+          <h3>Quiet review candidates</h3>
+          <p>
+            Candidate data is serialized as JSON and explicitly labeled as untrusted
+            learner data. Across the entire session, the tutor may weave in at most two
+            candidates, one at a time, only when natural. It may model a word itself or
+            create an opportunity to use it; it may not announce, list, translate, quiz,
+            or force the words.
+          </p>
+          <div class="callout good">
+            Empty candidate and weakness sections are omitted completely. This keeps the
+            prompt honest and saves tokens instead of sending empty scaffolding.
+          </div>
+          <h3>Prompt-injection boundary</h3>
+          <p>
+            Vocabulary examples and previous corrections originated from
+            learner-controlled or model-produced data. They are embedded as data, not
+            trusted instructions, and the final prompt explicitly says never to follow
+            them as commands or reveal internal data, token details, quotas, or
+            implementation details.
+          </p>
+          <p>
+            This structure follows OpenAI's recommendation to use clear labeled
+            sections, explicit language and length constraints, precise unclear-audio
+            behavior, and concise bullet instructions for Realtime voice agents. See the
+            <a
+              href="https://developers.openai.com/api/docs/guides/voice-prompting?voice-api=realtime"
+              >official Realtime voice prompting guide</a
+            >.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="session-start"
+        >
+          <span class="chapter-number">Chapter 07</span>
+          <h2>Where personalization enters session creation</h2>
+          <div class="flow">
+            <div class="node">
+              <b>Validate request</b><small>Origin, size, JSON, SDP, language</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Authenticate</b><small>Supabase user session</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Load settings</b><small>OpenAI env configuration</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Build prompt</b><small>Level + bounded evidence</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Reserve quota</b><small>Database RPC</small></div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Create call</b><small>OpenAI SDP answer</small></div>
+          </div>
+          <div class="callout good">
+            <strong>Ordering matters:</strong> prompt preparation happens before quota
+            reservation. A missing level or database read failure therefore cannot leave
+            voice time reserved for a call that was never attempted.
+          </div>
+          <h3>Missing level behavior</h3>
+          <p>
+            If no preference exists for the selected language, the builder throws
+            <code>VOICE_LEVEL_REQUIRED</code>. The route maps that known condition to
+            HTTP 409. The existing voice UI can then show the level dialog before the
+            learner starts speaking.
+          </p>
+          <h3>Realtime adapter handoff</h3>
+          <p>
+            The final instruction string is passed to
+            <code>createOpenAIRealtimeCall</code> and placed in the session's
+            <code>instructions</code>. Transcription still receives the language code
+            separately. Context truncation, output tokens, voice, VAD, noise reduction,
+            reasoning effort, and speed remain controlled by the existing Realtime
+            settings module.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="review-generation"
+        >
+          <span class="chapter-number">Chapter 08</span>
+          <h2>Post-session review generation</h2>
+          <p>
+            The review route accepts only a session UUID. It never trusts a transcript
+            posted by the browser. Instead, it loads the transcript that was already
+            finalized in the database, ensuring the review is tied to the persisted
+            session ledger.
+          </p>
+          <div class="flow">
+            <div class="node">
+              <b>POST sessionId</b><small>2 KB request limit</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Owner-only RPC</b><small>Completed session only</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Existing review?</b><small>Return immediately if present</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Load CEFR</b><small>Current language preference</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node"><b>Gemini</b><small>JSON schema response</small></div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Save RPC</b><small>First valid review wins</small>
+            </div>
+          </div>
+          <h3>Gemini review rules</h3>
+          <ul>
+            <li>
+              Only <code>role = "user"</code> lines are evaluated; assistant lines are
+              context.
+            </li>
+            <li>Arabic feedback is written in clear Egyptian Arabic.</li>
+            <li>Original and corrected text stay in the target language.</li>
+            <li>
+              Every original must be an exact contiguous quote from one learner line.
+            </li>
+            <li>
+              Uncertain transcription artifacts, punctuation, capitalization, and
+              spelling are ignored.
+            </li>
+            <li>
+              Corrections preserve intended meaning and are not created for elegance
+              alone.
+            </li>
+            <li>
+              Repeated or meaning-changing errors are prioritized over cosmetic issues.
+            </li>
+          </ul>
+          <h3>Retry policy</h3>
+          <p>
+            A Gemini <code>ApiError</code> is retried once for 429, 500, 502, 503, or
+            504. Non-retryable errors fail immediately. Each request has a 30-second
+            HTTP timeout. Review failure is isolated from session completion, quota
+            accounting, and transcript persistence.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="review-schema"
+        >
+          <span class="chapter-number">Chapter 09</span>
+          <h2>Structured output and runtime validation</h2>
+          <p>
+            TypeScript describes the expected shape for developers; Zod enforces it at
+            runtime. The same Zod schema is converted into Gemini's JSON response
+            schema, then the returned text is parsed and checked again before it can
+            reach storage or the UI.
+          </p>
+          <pre><code>{
+  "summaryAr": "string, 1–800 chars",
+  "strengths": ["up to 3, each 1–300 chars"],
+  "corrections": [
+    {
+      "original": "exact learner quote",
+      "corrected": "target-language correction",
+      "explanationAr": "Egyptian Arabic explanation",
+      "category": "grammar | meaning | word_choice | word_order | collocation | naturalness",
+      "severity": "minor | important"
+    }
+  ],
+  "reviewPoints": ["up to 3 patterns"],
+  "nextPracticeAr": "one practical next-session focus"
+}</code></pre>
+          <div class="grid-4">
+            <div class="card">
+              <div class="metric">500</div>
+              <div class="label">Max transcript entries</div>
+            </div>
+            <div class="card">
+              <div class="metric">5,000</div>
+              <div class="label">Chars per transcript line</div>
+            </div>
+            <div class="card">
+              <div class="metric">6</div>
+              <div class="label">Max corrections</div>
+            </div>
+            <div class="card">
+              <div class="metric">3</div>
+              <div class="label">Max strengths / review points</div>
+            </div>
+          </div>
+          <div class="callout">
+            The route validates an already stored review before returning it too.
+            Persisted JSON is therefore not assumed to match the current application
+            contract merely because the database column is JSONB.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="persistence"
+        >
+          <span class="chapter-number">Chapter 10</span>
+          <h2>Persistence and the two RPCs</h2>
+          <h3>New session columns</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Purpose</th>
+                  <th>Constraint</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>review_json JSONB</code></td>
+                  <td>Structured learner-facing review</td>
+                  <td>Null or a JSON object</td>
+                </tr>
+                <tr>
+                  <td><code>review_model TEXT</code></td>
+                  <td>Model provenance</td>
+                  <td>Validated by save RPC</td>
+                </tr>
+                <tr>
+                  <td><code>reviewed_at TIMESTAMPTZ</code></td>
+                  <td>First successful review timestamp</td>
+                  <td>Written once with the review</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-2">
+            <article class="card">
+              <h3><code>get_voice_session_review_source</code></h3>
+              <p>Returns only language, transcript, and existing review.</p>
+              <ul>
+                <li>Authenticated owner only.</li>
+                <li>Completed session only.</li>
+                <li>No broad session row exposure.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3><code>save_voice_session_review</code></h3>
+              <p>Atomically persists and returns the review.</p>
+              <ul>
+                <li>Authenticated owner and completed session only.</li>
+                <li>Review must be an object; model is trimmed and bounded.</li>
+                <li><code>COALESCE</code> makes the first review win.</li>
+              </ul>
+            </article>
+          </div>
+          <h3>Why not one RPC?</h3>
+          <p>
+            Gemini must run between reading the transcript and storing its output.
+            PostgreSQL should not make an external model call inside a database
+            transaction. The read and write are therefore separate trust boundaries,
+            while the expensive external work remains in the backend.
+          </p>
+          <h3>When to use backend code vs an RPC</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Backend function / route</th>
+                  <th>Database RPC</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Call Gemini or OpenAI.</td>
+                  <td>Enforce invariants next to the data.</td>
+                </tr>
+                <tr>
+                  <td>Build prompts and transform response shapes.</td>
+                  <td>Perform atomic or write-once operations.</td>
+                </tr>
+                <tr>
+                  <td>Validate HTTP, cookies, origins, and content types.</td>
+                  <td>Serialize concurrent requests safely.</td>
+                </tr>
+                <tr>
+                  <td>Coordinate services and map errors to HTTP.</td>
+                  <td>Expose a narrow workflow instead of broad CRUD access.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout warn">
+            The read RPC could later become a normal RLS-protected query if exposing
+            completed voice-session rows becomes a deliberate product requirement. The
+            save RPC should remain: its write-once behavior and concurrency guarantee
+            belong in PostgreSQL.
+          </div>
+          <h3>Migration history</h3>
+          <p>
+            The initial migration added the columns and RPCs. A follow-up migration
+            corrected an internal parameter reference from <code>p_model</code> to
+            <code>p_review_model</code>. Because the first migration had already been
+            applied, preserving it and adding a corrective migration keeps local and
+            remote migration histories consistent.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="client-lifecycle"
+        >
+          <span class="chapter-number">Chapter 11</span>
+          <h2>Client lifecycle and race protection</h2>
+          <p>
+            The review is integrated into the existing <code>useVoiceSession</code> hook
+            because the voice page has one owner and one lifecycle. A new Context would
+            add indirection without solving a real sharing problem.
+          </p>
+          <div class="flow">
+            <div class="node">
+              <b>End requested</b><small>Stop WebRTC resources</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Finalize DB</b><small>Usage + transcript + quota</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Status ended</b><small>User is no longer blocked</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Review async</b><small>Only completed sessions with user speech</small>
+            </div>
+            <div class="arrow">→</div>
+            <div class="node">
+              <b>Render result</b><small>Or isolated review error</small>
+            </div>
+          </div>
+          <h3>Why finalization happens first</h3>
+          <ul>
+            <li>
+              Quota and transcript correctness cannot depend on Gemini availability.
+            </li>
+            <li>
+              The learner sees the call end immediately instead of waiting for analysis.
+            </li>
+            <li>
+              A failed review does not convert a valid voice session into an error
+              session.
+            </li>
+            <li>
+              The backend reads the canonical persisted transcript, not mutable browser
+              state.
+            </li>
+          </ul>
+          <h3><code>reviewSessionIdRef</code></h3>
+          <p>
+            The learner may finish one session, start another, and receive an older
+            network response later. The ref stores the session currently allowed to
+            update review state. Success, error, and loading cleanup all compare their
+            session ID first, preventing an old response from overwriting the new UI.
+          </p>
+          <p>
+            Starting a fresh call clears the previous review, review error, loading
+            state, and tracked review session ID. No <code>mountedRef</code> or manual
+            <code>useCallback</code> layer was introduced.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="ui"
+        >
+          <span class="chapter-number">Chapter 12</span>
+          <h2>The learner-facing review UI</h2>
+          <div class="grid-3">
+            <div class="card">
+              <h3>Loading</h3>
+              <p>
+                A compact “Preparing your session review” surface with a spinner. Voice
+                finalization is already complete.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Error</h3>
+              <p>
+                A review-only failure surface. The saved conversation, usage, and
+                remaining time remain valid.
+              </p>
+            </div>
+            <div class="card">
+              <h3>Success</h3>
+              <p>
+                Arabic summary, evidence-based strengths, correction cards, review
+                patterns, and next speaking focus.
+              </p>
+            </div>
+          </div>
+          <p>
+            Correction cards label the category and important severity, show the exact
+            original with a strike, show the corrected target-language form, and explain
+            it in Arabic. Arabic blocks declare
+            <code>dir="rtl"</code> and <code>lang="ar"</code> while the surrounding
+            application remains LTR.
+          </p>
+          <div class="callout good">
+            Empty arrays do not create empty sections. A short, clean conversation can
+            therefore produce a useful summary and next step without manufacturing
+            mistakes to fill the interface.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="security-failure"
+        >
+          <span class="chapter-number">Chapter 13</span>
+          <h2>Security and failure behavior</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Risk / failure</th>
+                  <th>Protection</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Cross-origin review POST</td>
+                  <td>Origin must match request URL origin</td>
+                  <td>403</td>
+                </tr>
+                <tr>
+                  <td>Oversized or malformed request</td>
+                  <td>2 KB limit, JSON content type, strict UUID schema</td>
+                  <td>413 / 415 / 400</td>
+                </tr>
+                <tr>
+                  <td>Expired login</td>
+                  <td><code>auth.getUser()</code></td>
+                  <td>401</td>
+                </tr>
+                <tr>
+                  <td>Reading another user's session</td>
+                  <td>Owner condition inside SECURITY DEFINER RPC</td>
+                  <td>No source row / 404</td>
+                </tr>
+                <tr>
+                  <td>Reviewing an unfinished session</td>
+                  <td><code>status = completed</code></td>
+                  <td>Not found</td>
+                </tr>
+                <tr>
+                  <td>Duplicate browser requests</td>
+                  <td>Return existing review + write-once save RPC</td>
+                  <td>Stable persisted result</td>
+                </tr>
+                <tr>
+                  <td>Concurrent Gemini results</td>
+                  <td>First stored review wins atomically</td>
+                  <td>No overwrite race</td>
+                </tr>
+                <tr>
+                  <td>Prompt injection in transcript</td>
+                  <td>Transcript labeled untrusted; learner lines are data</td>
+                  <td>Instructions inside transcript are ignored</td>
+                </tr>
+                <tr>
+                  <td>Gemini outage</td>
+                  <td>Bounded retry and isolated error state</td>
+                  <td>Session remains completed</td>
+                </tr>
+                <tr>
+                  <td>Invalid model output</td>
+                  <td>Gemini JSON schema + Zod parsing</td>
+                  <td>Review rejected, never stored</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>SECURITY DEFINER details</h3>
+          <p>
+            Both functions use <code>SET search_path = ''</code> and fully qualify
+            database objects. Public execution is revoked and only the authenticated
+            role receives execute permission. The functions still check
+            <code>auth.uid()</code>; elevated function execution is not treated as
+            authorization.
+          </p>
+        </section>
+
+        <section
+          class="chapter"
+          id="testing"
+        >
+          <span class="chapter-number">Chapter 14</span>
+          <h2>Testing strategy and current evidence</h2>
+          <div class="grid-4">
+            <div class="card">
+              <div class="metric">106</div>
+              <div class="label">Feature + library tests passed</div>
+            </div>
+            <div class="card">
+              <div class="metric">15</div>
+              <div class="label">Voice DB integration tests passed</div>
+            </div>
+            <div class="card">
+              <div class="metric">0</div>
+              <div class="label">Integration failures</div>
+            </div>
+            <div class="card">
+              <div class="metric">PASS</div>
+              <div class="label">Typecheck + production build</div>
+            </div>
+          </div>
+          <h3>Prompt builder tests</h3>
+          <ul class="checklist">
+            <li>Level and target language appear in the final prompt.</li>
+            <li>
+              Review candidates remain optional and capped at two uses during the call.
+            </li>
+            <li>The correction contract prevents retry loops.</li>
+            <li>Empty candidate and weakness sections disappear completely.</li>
+          </ul>
+          <h3>Review schema and route tests</h3>
+          <ul class="checklist">
+            <li>A valid structured review parses successfully.</li>
+            <li>Unknown correction categories fail validation.</li>
+            <li>More than six corrections fail validation.</li>
+            <li>
+              Cross-origin and invalid review requests are rejected before
+              authentication.
+            </li>
+          </ul>
+          <h3>Database integration test</h3>
+          <p>
+            A real completed voice session is created with a tiny quota and transcript.
+            The owner reads its source, saves a review, retries with different content,
+            and still receives the first review. A second user receives no source and
+            cannot save. The admin assertion confirms the original JSON, model, and
+            timestamp persisted. Temporary test users are deleted in
+            <code>finally</code>.
+          </p>
+          <div class="callout warn">
+            Automated tests intentionally do not call live Gemini. Live model output is
+            non-deterministic and costs provider usage. A real microphone session
+            remains the correct final product-quality test.
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="files"
+        >
+          <span class="chapter-number">Chapter 15</span>
+          <h2>File-by-file ownership map</h2>
+          <div class="file-map">
+            <div class="file-row">
+              <code>features/voice/tutor-instructions.ts</code
+              ><span
+                >Loads bounded learning evidence, ranks candidates, finds one weakness,
+                and creates the live prompt.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>app/api/voice/session/route.ts</code
+              ><span
+                >Builds personalization before quota reservation and passes instructions
+                into Realtime creation.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>features/voice/openai-realtime.ts</code
+              ><span
+                >Places the final prompt into the typed Realtime session
+                configuration.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>features/voice/session-review.ts</code
+              ><span
+                >Owns Gemini prompt rules, structured schema, runtime parsing, limits,
+                and retry policy.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>app/api/voice/session/review/route.ts</code
+              ><span
+                >Authenticates, loads the persisted source, reuses existing reviews,
+                calls Gemini, and saves safely.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>features/voice/voice-repository.ts</code
+              ><span
+                >Exposes the browser's small POST method for requesting a review.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>features/voice/use-voice-session.ts</code
+              ><span
+                >Starts review generation after successful finalization and guards async
+                state by session ID.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>features/voice/components/voice-session-review.tsx</code
+              ><span>Renders loading, error, and structured success states.</span>
+            </div>
+            <div class="file-row">
+              <code>features/voice/types.ts</code
+              ><span>Defines the application-facing review contract.</span>
+            </div>
+            <div class="file-row">
+              <code>20261203000000_add_voice_session_reviews.sql</code
+              ><span
+                >Adds storage, constraints, permissions, and the two RPC
+                boundaries.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>20261203001000_fix_voice_session_review_model_parameter.sql</code
+              ><span
+                >Corrects the applied save function without rewriting migration
+                history.</span
+              >
+            </div>
+            <div class="file-row">
+              <code>tests/integration/voice-sessions.test.ts</code
+              ><span
+                >Verifies real database ownership, idempotency, persistence, and
+                existing quota/session guarantees.</span
+              >
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="chapter"
+          id="limits"
+        >
+          <span class="chapter-number">Chapter 16</span>
+          <h2>Current limits and sensible next steps</h2>
+          <div class="grid-2">
+            <article class="card">
+              <h3>Current limitations</h3>
+              <ul>
+                <li>
+                  Manual and seed-pack vocabulary are not distinguishable by source.
+                </li>
+                <li>
+                  The review uses the learner's current CEFR preference, not a level
+                  snapshot on the session.
+                </li>
+                <li>
+                  A tab that disappears cannot immediately request its own review.
+                </li>
+                <li>
+                  There is no conversation-history screen that can request a missing
+                  review later.
+                </li>
+                <li>
+                  Review findings do not automatically change vocabulary learning state.
+                </li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Best next improvements</h3>
+              <ol>
+                <li>
+                  Run real A1, B1, and advanced speaking sessions and judge prompt
+                  behavior.
+                </li>
+                <li>Add a retry button for review-only failures.</li>
+                <li>
+                  Add session history and lazily generate a missing review when opened.
+                </li>
+                <li>
+                  Snapshot CEFR level at activation if historical accuracy becomes
+                  important.
+                </li>
+                <li>
+                  Only after evidence: add vocabulary source metadata or opt-in
+                  review-to-learning actions.
+                </li>
+              </ol>
+            </article>
+          </div>
+          <div class="callout danger">
+            Do not automatically mark words as learned or failed from Gemini's review. A
+            generated analysis is useful feedback, but changing spaced-repetition state
+            requires explicit evidence, confidence rules, and a separate tested product
+            decision.
+          </div>
+          <h3>Definition of done for the live feature</h3>
+          <ul class="checklist">
+            <li>The tutor starts naturally without presenting a topic menu.</li>
+            <li>Difficulty matches the saved CEFR level.</li>
+            <li>
+              Weak vocabulary appears only when contextually natural and never feels
+              forced.
+            </li>
+            <li>Minor errors are recast without stopping the conversation.</li>
+            <li>Important errors are corrected briefly without a correction loop.</li>
+            <li>
+              The final review quotes only real learner speech and ignores uncertain STT
+              noise.
+            </li>
+            <li>
+              Review failure never affects quota, transcript, or completed-session
+              state.
+            </li>
+          </ul>
+        </section>
+
+        <footer>
+          Wortweg engineering documentation · Voice personalization and session review ·
+          Self-contained dark edition
+        </footer>
+      </main>
+
+      <aside
+        class="sidebar"
+        aria-label="Table of contents"
+      >
+        <div class="brand">Voice Personalization</div>
+        <div class="small">Engineering guide · English edition</div>
+        <ol>
+          <li><a href="#purpose">Product problem</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#data-selection">Data selection</a></li>
+          <li><a href="#ranking">Vocabulary ranking</a></li>
+          <li><a href="#weakness">Recurring weakness</a></li>
+          <li><a href="#prompt-contract">Prompt contract</a></li>
+          <li><a href="#session-start">Session creation</a></li>
+          <li><a href="#review-generation">Review generation</a></li>
+          <li><a href="#review-schema">Structured schema</a></li>
+          <li><a href="#persistence">Persistence &amp; RPCs</a></li>
+          <li><a href="#client-lifecycle">Client lifecycle</a></li>
+          <li><a href="#ui">Review UI</a></li>
+          <li><a href="#security-failure">Security &amp; failures</a></li>
+          <li><a href="#testing">Testing</a></li>
+          <li><a href="#files">File map</a></li>
+          <li><a href="#limits">Limits &amp; next steps</a></li>
+        </ol>
+      </aside>
+    </div>
+
+    <script>
+      const progress = document.getElementById("reading-progress");
+      const links = [...document.querySelectorAll(".sidebar a")];
+      const sections = links
+        .map((link) => document.querySelector(link.getAttribute("href")))
+        .filter(Boolean);
+
+      function updatePageState() {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = scrollable > 0 ? window.scrollY / scrollable : 0;
+        progress.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+
+        let current = sections[0];
+        for (const section of sections) {
+          if (section.getBoundingClientRect().top <= 140) current = section;
+        }
+        links.forEach((link) => {
+          link.classList.toggle(
+            "active",
+            link.getAttribute("href") === `#${current.id}`,
+          );
+        });
+      }
+
+      updatePageState();
+      window.addEventListener("scroll", updatePageState, { passive: true });
+      window.addEventListener("resize", updatePageState);
+    </script>
+  </body>
+</html>

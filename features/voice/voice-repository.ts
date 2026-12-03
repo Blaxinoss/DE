@@ -3,7 +3,11 @@ import {
   createBrowserSupabaseClient,
   isSupabaseConfigured,
 } from "@/lib/supabase/browser";
-import type { VoiceTranscriptEntry, VoiceUsageTotals } from "./types";
+import type {
+  VoiceSessionReview,
+  VoiceTranscriptEntry,
+  VoiceUsageTotals,
+} from "./types";
 
 type ActivateVoiceSessionInput = {
   sessionId: string;
@@ -110,6 +114,30 @@ export const voiceRepository = {
     const session = data[0];
     if (!session) throw new Error("The voice session could not be finalized.");
     return session;
+  },
+
+  async createSessionReview(sessionId: string): Promise<VoiceSessionReview> {
+    const response = await fetch("/api/voice/session/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({ sessionId }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const message =
+        body &&
+        typeof body === "object" &&
+        "error" in body &&
+        typeof body.error === "string"
+          ? body.error
+          : "Could not generate the session review.";
+      throw new Error(message);
+    }
+
+    return body as VoiceSessionReview;
   },
 
   abandonSession(input: AbandonVoiceSessionInput) {

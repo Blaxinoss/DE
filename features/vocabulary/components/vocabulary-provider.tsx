@@ -7,16 +7,20 @@ import { nextState, scheduleNextReview } from "@/features/learning/rules";
 import { vocabularyRepository } from "@/features/vocabulary/vocabulary-repository";
 import { isSupabaseConfigured } from "@/lib/supabase/browser";
 import {
-  LearningResult,
-  LearningLanguage,
-  CERF,
-  Review,
-  ReviewType,
-  Vocabulary,
-  VocabularyDraft,
-  VocabularyLearningUpdate,
+  type CEFRLevel,
+  type LearningResult,
+  type LearningLanguage,
+  type Review,
+  type ReviewType,
+  type Vocabulary,
+  type VocabularyDraft,
+  type VocabularyLearningUpdate,
 } from "@/features/learning/types";
 import { seedUserVocabulary } from "@/features/seedPack/action";
+import {
+  getUserLanguageLevel,
+  setUserLanguageLevel,
+} from "@/features/learning/language-preference-actions";
 
 type ContextValue = {
   language: LearningLanguage;
@@ -27,17 +31,19 @@ type ContextValue = {
   words: Vocabulary[];
   reviews: Review[];
   loading: boolean;
+  languageLevel: CEFRLevel | null;
   error: string | null;
   databaseConnected: boolean;
   openSeed(): void;
   closeSeed(): void;
   hideGuide(): void;
   setLearningLanguage(language: LearningLanguage): Promise<void>;
+  saveLanguageLevel(level: CEFRLevel): ReturnType<typeof setUserLanguageLevel>;
   createWord(draft: VocabularyDraft): Promise<Vocabulary>;
   createWords(drafts: VocabularyDraft[]): Promise<Vocabulary[]>;
   updateWord(id: string, draft: VocabularyDraft): Promise<Vocabulary>;
   deleteWord(id: string): Promise<void>;
-  seedVocabularyCERF(level: CERF): ReturnType<typeof seedUserVocabulary>;
+  seedVocabularyCEFR(level: CEFRLevel): ReturnType<typeof seedUserVocabulary>;
   recordResult(
     id: string,
     result: LearningResult,
@@ -71,6 +77,27 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
   const [seededLanguages, setSeededLanguages] = useState<LearningLanguage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [languageLevel, setLanguageLevel] = useState<CEFRLevel | null>(null);
+
+  async function loadLanguageLevel(targetLanguage: LearningLanguage) {
+    const result = await getUserLanguageLevel(targetLanguage);
+    if (!result.ok) {
+      setLanguageLevel(null);
+      toast.error("Could not load your language level", {
+        id: "language-level-load-error",
+        description: result.message,
+      });
+      return;
+    }
+
+    setLanguageLevel(result.level);
+  }
+
+  async function saveLanguageLevel(level: CEFRLevel) {
+    const result = await setUserLanguageLevel(language, level);
+    if (result.ok) setLanguageLevel(level);
+    return result;
+  }
 
   function hideGuide() {
     setShowGuide(false);
@@ -79,6 +106,7 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
   async function load() {
     try {
       const data = await vocabularyRepository.loadCourseData();
+      await loadLanguageLevel(data.language);
       setLanguage(data.language);
       setShowGuide(data.showGuide);
       setSeededLanguages(data.seededLanguages);
@@ -115,6 +143,7 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     try {
       await vocabularyRepository.setLearningLanguage(nextLanguage);
       const data = await vocabularyRepository.loadCourseData(nextLanguage);
+      await loadLanguageLevel(data.language);
       setLanguage(data.language);
       setShowGuide(data.showGuide);
       setWords(data.words);
@@ -143,7 +172,7 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     setShowSeed(false);
   }
 
-  const seedVocabularyCERF = async (level: CERF) => {
+  const seedVocabularyCEFR = async (level: CEFRLevel) => {
     const result = await seedUserVocabulary(level, language);
 
     if (!result.ok) {
@@ -245,6 +274,7 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     setReviews((all) => [...savedReviews, ...all]);
   };
   const value = {
+    languageLevel,
     language,
     showGuide,
     switchingLanguage,
@@ -255,11 +285,12 @@ export function VocabularyProvider({ children }: { children: React.ReactNode }) 
     databaseConnected: isSupabaseConfigured,
     hideGuide,
     setLearningLanguage: changeLearningLanguage,
+    saveLanguageLevel,
     createWord,
     createWords,
     updateWord,
     deleteWord,
-    seedVocabularyCERF,
+    seedVocabularyCEFR,
     showSeed,
     seededLanguages,
     openSeed,

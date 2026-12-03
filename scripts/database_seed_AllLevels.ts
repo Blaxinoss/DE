@@ -70,7 +70,7 @@ async function seedLexicons() {
     ({ starter_state, ...lexicon }) => ({
       ...lexicon,
       state: starter_state,
-      grammar_json: lexicon.grammar_json as Json,
+      grammar_json: lexicon.grammar_json as NonNullable<Json>,
     }),
   );
 

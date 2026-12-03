@@ -6,6 +6,7 @@ import {
   getOpenAIRealtimeSettings,
   OpenAIRealtimeCallError,
 } from "@/features/voice/openai-realtime";
+import { buildPersonalizedTutorInstructions } from "@/features/voice/tutor-instructions";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
@@ -114,6 +115,25 @@ export async function POST(request: Request) {
     return jsonError("Voice conversations are not configured yet.", 503);
   }
 
+  let instructions: string;
+  try {
+    instructions = await buildPersonalizedTutorInstructions(
+      client,
+      user.id,
+      parsed.data.language,
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "VOICE_LEVEL_REQUIRED") {
+      return jsonError(
+        "Choose your language level before starting voice practice.",
+        409,
+      );
+    }
+
+    console.error("Could not prepare the personalized voice tutor.", error);
+    return jsonError("Could not prepare your voice tutor. Please try again.", 500);
+  }
+
   const { data: reservations, error: reservationFailure } = await client.rpc(
     "start_voice_session",
     { p_language: parsed.data.language },
@@ -132,6 +152,7 @@ export async function POST(request: Request) {
     const { answerSdp } = await createOpenAIRealtimeCall({
       sdp: parsed.data.sdp,
       language: parsed.data.language,
+      instructions,
       safetyIdentifier: createVoiceSafetyIdentifier(user.id),
       settings,
     });

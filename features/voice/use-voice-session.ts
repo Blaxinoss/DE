@@ -11,6 +11,7 @@ import {
 import type {
   RealtimeServerEvent,
   VoiceConnectionStatus,
+  VoiceSessionReview,
   VoiceTranscriptEntry,
   VoiceUsageTotals,
 } from "./types";
@@ -41,6 +42,9 @@ export function useVoiceSession(language: LearningLanguage) {
   const [availableSeconds, setAvailableSeconds] = useState<number | null>(null);
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
   const [transcript, setTranscript] = useState<VoiceTranscriptEntry[]>([]);
+  const [review, setReview] = useState<VoiceSessionReview | null>(null);
+  const [isReviewLoading, setIsReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
@@ -58,6 +62,7 @@ export function useVoiceSession(language: LearningLanguage) {
   const responseInProgressRef = useRef(false);
   const outputAudioPlayingRef = useRef(false);
   const statusRef = useRef<VoiceConnectionStatus>("idle");
+  const reviewSessionIdRef = useRef<string | null>(null);
   function updateStatus(nextStatus: VoiceConnectionStatus) {
     statusRef.current = nextStatus;
     setStatus(nextStatus);
@@ -105,7 +110,24 @@ export function useVoiceSession(language: LearningLanguage) {
     databaseSessionIdRef.current = null;
     setAvailableSeconds(result.remaining_seconds);
     setSecondsRemaining(result.remaining_seconds);
-    return result;
+    return { ...result, sessionId };
+  }
+
+  async function createSessionReview(sessionId: string) {
+    reviewSessionIdRef.current = sessionId;
+    setIsReviewLoading(true);
+    setReviewError(null);
+
+    try {
+      const nextReview = await voiceRepository.createSessionReview(sessionId);
+      if (reviewSessionIdRef.current === sessionId) setReview(nextReview);
+    } catch (reason) {
+      if (reviewSessionIdRef.current === sessionId) {
+        setReviewError(errorMessage(reason, "Could not generate the session review."));
+      }
+    } finally {
+      if (reviewSessionIdRef.current === sessionId) setIsReviewLoading(false);
+    }
   }
 
   function appendTranscript(entry: VoiceTranscriptEntry) {
@@ -246,6 +268,10 @@ export function useVoiceSession(language: LearningLanguage) {
     if (!["idle", "ended", "error"].includes(statusRef.current)) return;
 
     setError(null);
+    setReview(null);
+    setReviewError(null);
+    setIsReviewLoading(false);
+    reviewSessionIdRef.current = null;
     setTranscript([]);
     transcriptRef.current = [];
     usageRef.current = { ...emptyVoiceUsage };
@@ -342,8 +368,9 @@ export function useVoiceSession(language: LearningLanguage) {
     setIsMuted(false);
     setIsResponseInProgress(false);
 
+    let finalizedSession: Awaited<ReturnType<typeof finalizeDatabaseSession>>;
     try {
-      await finalizeDatabaseSession(finalStatus, endReason);
+      finalizedSession = await finalizeDatabaseSession(finalStatus, endReason);
     } catch (finalizeError) {
       setError(
         connectionError ??
@@ -355,6 +382,15 @@ export function useVoiceSession(language: LearningLanguage) {
 
     setError(connectionError ?? null);
     updateStatus(connectionError ? "error" : "ended");
+
+    if (
+      finalStatus === "completed" &&
+      !connectionError &&
+      finalizedSession &&
+      transcriptRef.current.some((entry) => entry.role === "user")
+    ) {
+      void createSessionReview(finalizedSession.sessionId);
+    }
   }
 
   async function end(reason: EndReason = "user_hangup") {
@@ -477,6 +513,9 @@ export function useVoiceSession(language: LearningLanguage) {
     availableSeconds,
     secondsRemaining,
     transcript,
+    review,
+    isReviewLoading,
+    reviewError,
     audioRef,
     start,
     end,

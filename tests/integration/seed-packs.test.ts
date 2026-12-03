@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import type { CERF, LearningLanguage } from "@/features/learning/types";
+import type { CEFRLevel, LearningLanguage } from "@/features/learning/types";
 import { allSeedEntries } from "@/features/seedPack/packs";
 import {
   createSupabaseTestEnvironment,
@@ -12,14 +12,14 @@ import {
 
 type PackEntry = {
   language: LearningLanguage;
-  level_cerf: CERF;
+  level_cerf: CEFRLevel;
   starter_state: "new" | "learning" | "recall";
   sense_key: string;
 };
 
 type Pack = {
   language: LearningLanguage;
-  level: CERF;
+  level: CEFRLevel;
   entries: PackEntry[];
 };
 
