@@ -1557,7 +1557,7 @@
             <strong>Release outcome:</strong> commit <code>0369d89</code> became the
             production <code>main</code>, Vercel reported a successful production
             deployment, and the production Supabase migration history matched the
-            repository through <code>20261203001000</code>.
+            repository through <code>20261203002000</code>.
           </div>
 
           <h3>1) The transcript became the primary surface</h3>
@@ -1637,7 +1637,7 @@
               <div class="label">Test failures</div>
             </div>
             <div class="card">
-              <div class="metric">8</div>
+              <div class="metric">9</div>
               <div class="label">Production migrations</div>
             </div>
           </div>
@@ -1683,7 +1683,7 @@
           <h3>5) Production migrations were previewed, then applied</h3>
           <p>
             The CLI was linked to the confirmed production project. A migration list and
-            <code>db push --linked --dry-run</code> first proved that exactly eight
+            <code>db push --linked --dry-run</code> first proved that exactly nine
             repository migrations were pending. Only then were they applied:
           </p>
           <ol>
@@ -1705,6 +1705,10 @@
             <li>
               <code>20261203001000</code> — corrected review-model persistence
               signature.
+            </li>
+            <li>
+              <code>20261203002000</code> — reduced the initial voice quota for new
+              users to 180 seconds.
             </li>
           </ol>
           <p>
@@ -1741,7 +1745,7 @@ GEMINI_API_KEY</code></pre>
             <article class="card">
               <h3>Initial grant</h3>
               <p>
-                A learner receives <strong>300 seconds</strong> the first time quota is
+                A learner receives <strong>180 seconds</strong> the first time quota is
                 requested or a session starts. The row is created lazily with
                 <code>ON CONFLICT DO NOTHING</code>, so the grant cannot repeat on every
                 visit.

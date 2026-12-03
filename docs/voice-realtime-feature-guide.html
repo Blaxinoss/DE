@@ -801,7 +801,7 @@
           <h3>المتطلبات غير الوظيفية</h3>
           <ul>
             <li>مفتاح OpenAI لا يصل إلى المتصفح مطلقًا.</li>
-            <li>لا يستطيع المستخدم إنفاق نفس الـ300 ثانية في جلستين متوازيتين.</li>
+            <li>لا يستطيع المستخدم إنفاق نفس الـ180 ثانية في جلستين متوازيتين.</li>
             <li>refresh أو crash لا يترك الرصيد محجوزًا إلى الأبد.</li>
             <li>تكرار finalize لا يخصم الوقت مرتين.</li>
             <li>أخطاء OpenAI لا تتحول إلى رسائل داخلية حساسة أمام المستخدم.</li>
@@ -1476,7 +1476,7 @@ await peerConnection.setRemoteDescription({
             remaining = granted_seconds - used_seconds - reserved_seconds
           </div>
           <ul>
-            <li><strong>granted:</strong> إجمالي المنحة، افتراضيًا 300 ثانية.</li>
+            <li><strong>granted:</strong> إجمالي المنحة، افتراضيًا 180 ثانية.</li>
             <li><strong>used:</strong> وقت جلسات انتهت وتم اعتماده.</li>
             <li><strong>reserved:</strong> وقت محجوز مؤقتًا لجلسة مفتوحة.</li>
           </ul>
@@ -1679,15 +1679,15 @@ END;</code></pre>
           <div class="grid-2">
             <div class="card">
               <h4>Request A</h4>
-              <p>قرأ remaining = 300، ويستعد للحجز.</p>
+              <p>قرأ remaining = 180، ويستعد للحجز.</p>
             </div>
             <div class="card">
               <h4>Request B</h4>
-              <p>قرأ remaining = 300 قبل كتابة A، ويستعد للحجز.</p>
+              <p>قرأ remaining = 180 قبل كتابة A، ويستعد للحجز.</p>
             </div>
           </div>
           <p>
-            كلاهما قد يحجز 300. مع <code>FOR UPDATE</code> ينتظر B حتى تنتهي A، ثم يقرأ
+            كلاهما قد يحجز 180. مع <code>FOR UPDATE</code> ينتظر B حتى تنتهي A، ثم يقرأ
             القيمة الجديدة. والـpartial unique index شبكة أمان ثانية تمنع جلستين
             مفتوحتين.
           </p>
@@ -1707,7 +1707,7 @@ END;</code></pre>
           <h2>لماذا احتجنا Heartbeat وKeepalive معًا؟</h2>
           <h3>المشكلة الأصلية</h3>
           <p>
-            وصل <code>session.created</code> فأصبحت DB active وحجزت 300 ثانية. بعد ذلك
+            وصل <code>session.created</code> فأصبحت DB active وحجزت 180 ثانية. بعد ذلك
             أغلق المتصفح أو حصل refresh. الـrefs والـWebRTC اختفيا، لكن backend ليس
             اتصالًا دائمًا؛ كان HTTP route وانتهى بعد SDP. لذلك لا يوجد من يخبر DB أن
             الاتصال مات.
@@ -2040,7 +2040,7 @@ END;</code></pre>
             </div>
             <div class="card">
               <h3>المدة</h3>
-              <p>300 ثانية محجوزة<br /><strong>37 ثانية</strong> محاسبة فعلية</p>
+              <p>180 ثانية محجوزة<br /><strong>37 ثانية</strong> محاسبة فعلية</p>
             </div>
           </div>
 
@@ -2096,18 +2096,18 @@ END;</code></pre>
             المنتج. المهم أن يكون القرار مقصودًا، لا حادثًا.
           </div>
 
-          <h3>2) Reservation accounting: أين ذهبت الـ300 ثانية؟</h3>
-          <p>قبل الجلسة كان الرصيد 300. عند start حُجز المتاح كله:</p>
+          <h3>2) Reservation accounting: أين ذهبت الـ180 ثانية؟</h3>
+          <p>قبل الجلسة كان الرصيد 180. عند start حُجز المتاح كله:</p>
           <div class="formula">
-            during call: granted 300 - used 0 - reserved 300 = available 0
+            during call: granted 180 - used 0 - reserved 180 = available 0
           </div>
           <p>عند finalize استهلكنا 37 وحررنا الحجز كاملًا:</p>
           <div class="formula">
-            after call: granted 300 - used 37 - reserved 0 = remaining 263
+            after call: granted 180 - used 37 - reserved 0 = remaining 143
           </div>
           <p>
             القراءة الحالية من <code>voice_quotas</code> أكدت القيم:
-            <code>granted = 300</code>، <code>used = 37</code>،
+            <code>granted = 180</code>، <code>used = 37</code>،
             <code>reserved = 0</code>. هذا يثبت أن start/finalize لم يحفظا session فقط؛
             بل حافظا أيضًا على invariant الرصيد.
           </p>

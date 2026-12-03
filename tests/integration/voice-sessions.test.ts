@@ -157,6 +157,38 @@ async function withVoiceUser(
 }
 
 describe("voice session persistence", () => {
+  test("grants a new user the 180-second default exactly once", async () => {
+    const environment = createSupabaseTestEnvironment();
+    const users: TestUser[] = [];
+
+    try {
+      const user = await createTestUser(environment, "default-quota");
+      users.push(user);
+
+      const first = await user.client.rpc("get_remaining_seconds");
+      const second = await user.client.rpc("get_remaining_seconds");
+      expect(first.error).toBeNull();
+      expect(second.error).toBeNull();
+      expect(first.data).toBe(180);
+      expect(second.data).toBe(180);
+
+      const { data: quota, error } = await environment.admin
+        .from("voice_quotas")
+        .select("granted_seconds, used_seconds, reserved_seconds")
+        .eq("user_id", user.id)
+        .single();
+
+      expect(error).toBeNull();
+      expect(quota).toEqual({
+        granted_seconds: 180,
+        used_seconds: 0,
+        reserved_seconds: 0,
+      });
+    } finally {
+      await deleteTestUsers(environment, users);
+    }
+  });
+
   test("finishes the conversation when its small reservation expires", async () => {
     await withVoiceUser("quota-expiry", 1, async (environment, user) => {
       const sessionId = await startAndActivate(user);

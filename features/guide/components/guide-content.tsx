@@ -180,10 +180,10 @@ const stages: Array<{
   time: string;
   detail: string;
 }> = [
-  { state: "new", time: "6h base", detail: "Not reviewed successfully yet" },
-  { state: "learning", time: "1 day", detail: "Retrieval is still forming" },
-  { state: "recall", time: "4 days", detail: "Quick retrieval is proven" },
-  { state: "active", time: "14 days", detail: "Production is proven" },
+  { state: "new", time: "Due now", detail: "Failures return in 2–5 hours" },
+  { state: "learning", time: "8h–1d", detail: "Retrieval is still forming" },
+  { state: "recall", time: "1.4–6d", detail: "Quick retrieval is proven" },
+  { state: "active", time: "4.9–21d", detail: "Production is proven" },
 ];
 
 function JourneyVisual() {
@@ -234,10 +234,10 @@ function ScheduleVisual() {
     <div className="space-y-4 text-left">
       <div className="grid grid-cols-4 gap-1.5">
         {[
-          ["New", "6h"],
-          ["Learning", "1d"],
-          ["Recall", "4d"],
-          ["Active", "14d"],
+          ["New", "Now"],
+          ["Learning", "8h–1d"],
+          ["Recall", "1.4–6d"],
+          ["Active", "4.9–21d"],
         ].map(([label, time]) => (
           <div
             key={label}
