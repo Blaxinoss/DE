@@ -45,6 +45,7 @@ export function useVoiceSession(language: LearningLanguage) {
   const [review, setReview] = useState<VoiceSessionReview | null>(null);
   const [isReviewLoading, setIsReviewLoading] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  const [completedSessionId, setCompletedSessionId] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const peerConnectionRef = useRef<RTCPeerConnection | null>(null);
@@ -271,6 +272,7 @@ export function useVoiceSession(language: LearningLanguage) {
     setReview(null);
     setReviewError(null);
     setIsReviewLoading(false);
+    setCompletedSessionId(null);
     reviewSessionIdRef.current = null;
     setTranscript([]);
     transcriptRef.current = [];
@@ -382,6 +384,10 @@ export function useVoiceSession(language: LearningLanguage) {
 
     setError(connectionError ?? null);
     updateStatus(connectionError ? "error" : "ended");
+
+    if (finalStatus === "completed" && !connectionError && finalizedSession) {
+      setCompletedSessionId(finalizedSession.sessionId);
+    }
 
     if (
       finalStatus === "completed" &&
@@ -516,6 +522,7 @@ export function useVoiceSession(language: LearningLanguage) {
     review,
     isReviewLoading,
     reviewError,
+    completedSessionId,
     audioRef,
     start,
     end,

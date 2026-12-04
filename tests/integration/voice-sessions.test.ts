@@ -789,4 +789,60 @@ describe("voice session persistence", () => {
       expect(quota).toEqual({ used_seconds: 0, reserved_seconds: 5 });
     });
   });
+
+  test("accepts one insert-only rating for the session owner", async () => {
+    const environment = createSupabaseTestEnvironment();
+    const users: TestUser[] = [];
+    try {
+      const owner = await prepareUser(environment, "feedback-owner", 5);
+      users.push(owner);
+      const attacker = await prepareUser(environment, "feedback-attacker", 5);
+      users.push(attacker);
+      const sessionId = await startAndActivate(owner);
+      await finalize(owner, sessionId, emptySnapshot);
+
+      const inserted = await owner.client.from("voice_session_feedback").insert({
+        session_id: sessionId,
+        rating: 5,
+        feedback: "The conversation felt natural.",
+      });
+      expect(inserted.error).toBeNull();
+
+      const duplicate = await owner.client.from("voice_session_feedback").insert({
+        session_id: sessionId,
+        rating: 4,
+      });
+      expect(duplicate.error?.code).toBe("23505");
+
+      const unauthorized = await attacker.client
+        .from("voice_session_feedback")
+        .insert({ session_id: sessionId, rating: 1 });
+      expect(unauthorized.error?.code).toBe("23503");
+
+      const invalidRating = await attacker.client
+        .from("voice_session_feedback")
+        .insert({ session_id: await startAndActivate(attacker), rating: 6 });
+      expect(invalidRating.error?.code).toBe("23514");
+
+      const update = await owner.client
+        .from("voice_session_feedback")
+        .update({ rating: 1 })
+        .eq("session_id", sessionId);
+      expect(update.error?.code).toBe("42501");
+
+      const { data: stored, error } = await environment.admin
+        .from("voice_session_feedback")
+        .select("user_id, rating, feedback")
+        .eq("session_id", sessionId)
+        .single();
+      expect(error).toBeNull();
+      expect(stored).toEqual({
+        user_id: owner.id,
+        rating: 5,
+        feedback: "The conversation felt natural.",
+      });
+    } finally {
+      await deleteTestUsers(environment, users);
+    }
+  });
 });

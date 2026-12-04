@@ -34,6 +34,12 @@ type AbandonVoiceSessionInput = Omit<
   "status" | "transcript"
 >;
 
+type SubmitVoiceSessionFeedbackInput = {
+  sessionId: string;
+  rating: number;
+  feedback: string | null;
+};
+
 function getClient() {
   if (!isSupabaseConfigured) {
     throw new Error("Supabase is not configured for voice sessions.");
@@ -138,6 +144,16 @@ export const voiceRepository = {
     }
 
     return body as VoiceSessionReview;
+  },
+
+  async submitSessionFeedback(input: SubmitVoiceSessionFeedbackInput) {
+    const { error } = await getClient().from("voice_session_feedback").insert({
+      session_id: input.sessionId,
+      rating: input.rating,
+      feedback: input.feedback,
+    });
+
+    if (error) throw new Error(error.message);
   },
 
   abandonSession(input: AbandonVoiceSessionInput) {

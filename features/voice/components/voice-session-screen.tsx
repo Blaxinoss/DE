@@ -24,6 +24,7 @@ import { useVoiceSession } from "../use-voice-session";
 import { VoiceLevelDialog } from "./voice-level-dialog";
 import { VoiceSessionReview } from "./voice-session-review";
 import { VoiceTranscript } from "./voice-transcript";
+import { VoiceSessionRatingDialog } from "./voice-session-rating-dialog";
 
 const statusCopy: Record<VoiceConnectionStatus, { label: string; detail: string }> = {
   idle: {
@@ -72,6 +73,9 @@ export function VoiceSessionScreen({
 }) {
   const [checkingLevel, setCheckingLevel] = useState(false);
   const [showLevelDialog, setShowLevelDialog] = useState(false);
+  const [dismissedRatingSessionId, setDismissedRatingSessionId] = useState<
+    string | null
+  >(null);
   const details = languageDetails[language];
   const session = useVoiceSession(language);
   const copy = statusCopy[session.status];
@@ -276,6 +280,15 @@ export function VoiceSessionScreen({
         review={session.review}
         loading={session.isReviewLoading}
         error={session.reviewError}
+      />
+
+      <VoiceSessionRatingDialog
+        open={
+          Boolean(session.completedSessionId) &&
+          session.completedSessionId !== dismissedRatingSessionId
+        }
+        sessionId={session.completedSessionId}
+        onClose={() => setDismissedRatingSessionId(session.completedSessionId)}
       />
 
       <VoiceLevelDialog

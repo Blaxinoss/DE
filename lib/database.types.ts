@@ -465,6 +465,39 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_session_feedback: {
+        Row: {
+          created_at: string
+          feedback: string | null
+          rating: number
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          feedback?: string | null
+          rating: number
+          session_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          feedback?: string | null
+          rating?: number
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_session_feedback_session_owner_fkey"
+            columns: ["session_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "voice_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       voice_sessions: {
         Row: {
           cached_input_audio_tokens: number
