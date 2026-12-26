@@ -35,6 +35,8 @@ describe("global lexicon behavior", () => {
     const exactQuery = `exact${token}`;
     const aliasQuery = `alias${token}`;
     const prefixQuery = `prefix${token}`;
+    const aliasPrefixQuery = `termprefix${token}`;
+    const aliasFuzzyQuery = `termfuzzy${token}`;
     const senseKeys = [
       `exact-word-${token}`,
       `exact-alias-${token}`,
@@ -42,6 +44,8 @@ describe("global lexicon behavior", () => {
       `prefix-after-alias-${token}`,
       `prefix-rank-${token}`,
       `fuzzy-after-prefix-${token}`,
+      `term-prefix-${token}`,
+      `term-fuzzy-${token}`,
     ];
 
     try {
@@ -57,6 +61,12 @@ describe("global lexicon behavior", () => {
           entry(senseKeys[3]!, `${aliasQuery}tail`),
           entry(senseKeys[4]!, `${prefixQuery}tail`),
           entry(senseKeys[5]!, `prifix${token}`),
+          entry(senseKeys[6]!, `term-prefix-holder-${token}`, {
+            search_terms: [`${aliasPrefixQuery}tail`],
+          }),
+          entry(senseKeys[7]!, `term-fuzzy-holder-${token}`, {
+            search_terms: [`termfuzzi${token}`],
+          }),
         ]);
       expect(seedError).toBeNull();
 
@@ -89,6 +99,30 @@ describe("global lexicon behavior", () => {
         senseKeys[4],
         senseKeys[5],
       ]);
+
+      const { data: aliasPrefixResults, error: aliasPrefixError } =
+        await user.client.rpc("search_global_lexicon", {
+          p_language: "de",
+          p_query: aliasPrefixQuery,
+          p_limit: 20,
+        });
+      expect(aliasPrefixError).toBeNull();
+      expect(aliasPrefixResults?.map((result) => result.sense_key)).toContain(
+        senseKeys[6],
+      );
+
+      const { data: aliasFuzzyResults, error: aliasFuzzyError } = await user.client.rpc(
+        "search_global_lexicon",
+        {
+          p_language: "de",
+          p_query: aliasFuzzyQuery,
+          p_limit: 20,
+        },
+      );
+      expect(aliasFuzzyError).toBeNull();
+      expect(aliasFuzzyResults?.map((result) => result.sense_key)).toContain(
+        senseKeys[7],
+      );
     } finally {
       await environment.admin
         .from("global_lexicon")

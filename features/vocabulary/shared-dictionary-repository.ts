@@ -9,16 +9,12 @@ import {
 import type { Database, Json } from "@/lib/database.types";
 import { LearningLanguage } from "@/features/learning/types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { normalizeSearchTerm } from "@/features/vocabulary/normalize-search-term";
 
 type LexiconSearchRow =
   Database["public"]["Functions"]["search_global_lexicon"]["Returns"][number];
 
 type LexiconRow = Database["public"]["Tables"]["global_lexicon"]["Row"];
-
-export function normalizeSearchTerm(value: string, language: LearningLanguage): string {
-  const locale = language === "de" ? "de-DE" : "en-US";
-  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase(locale);
-}
 
 function fromSearchRow(row: LexiconSearchRow): WordSuggestion {
   return {
@@ -61,7 +57,7 @@ export async function searchSharedDictionary(
 ): Promise<WordSuggestion[]> {
   const { data, error } = await client.rpc("search_global_lexicon", {
     p_language: language,
-    p_query: query,
+    p_query: normalizeSearchTerm(query, language),
     p_limit: 8,
   });
 

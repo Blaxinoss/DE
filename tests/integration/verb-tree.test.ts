@@ -179,6 +179,72 @@ describe("verb tree", () => {
       expect(byLemma.get(leafLemma)?.parent_id).toBe(byLemma.get(childLemma)?.id);
       expect(saved?.[0]?.verb_tree_node_id).toBe(byLemma.get(leafLemma)?.id);
 
+      const original = saved![0]!;
+      const { data: retried, error: retryError } = await environment.admin.rpc(
+        "save_generated_lexicon_entries",
+        {
+          p_language: "de",
+          p_model: "newer-model-must-not-overwrite",
+          p_schema_version: 99,
+          p_entries: [
+            {
+              sense_key: senseKey,
+              word: leafLemma,
+              normalized_word: leafLemma,
+              meaning_ar: "replacement must not be stored",
+              type: "verb",
+              grammar_json: { usageNote: "replacement" },
+              commonness: "rare",
+              chunk: "replacement",
+              example: "Replacement example.",
+              search_terms: ["replacement"],
+              verb_family_path: [leafLemma],
+            },
+          ] as Json,
+        },
+      );
+      expect(retryError).toBeNull();
+      expect(retried).toHaveLength(1);
+      expect(retried?.[0]).toMatchObject({
+        id: original.id,
+        meaning_ar: original.meaning_ar,
+        grammar_json: original.grammar_json,
+        commonness: original.commonness,
+        chunk: original.chunk,
+        example: original.example,
+        search_terms: original.search_terms,
+        model: original.model,
+        schema_version: original.schema_version,
+        verb_tree_node_id: original.verb_tree_node_id,
+      });
+
+      const { error: identityConflictError } = await environment.admin.rpc(
+        "save_generated_lexicon_entries",
+        {
+          p_language: "de",
+          p_model: "integration-test",
+          p_schema_version: 1,
+          p_entries: [
+            {
+              sense_key: senseKey,
+              word: `${leafLemma}-different`,
+              normalized_word: `${leafLemma}-different`,
+              meaning_ar: "different identity",
+              type: "other",
+              grammar_json: {},
+              commonness: "common",
+              chunk: null,
+              example: null,
+              search_terms: [`${leafLemma}-different`],
+              verb_family_path: null,
+            },
+          ] as Json,
+        },
+      );
+      expect(identityConflictError?.message).toContain(
+        "Generated sense key conflicts with a different lexicon entry",
+      );
+
       const { error: copyError } = await user.client.from("vocabulary").insert({
         lexicon_id: saved![0]!.id,
         word: leafLemma,

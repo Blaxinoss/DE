@@ -769,7 +769,37 @@ STABLE
 SET search_path = ''
 AS $$
   WITH input AS (
-    SELECT LOWER(REGEXP_REPLACE(TRIM(p_query), '[[:space:]]+', ' ', 'g')) AS query
+    SELECT p_query AS query
+  ),
+  word_candidate_ids AS (
+    SELECT lexicon.id
+    FROM public.global_lexicon AS lexicon
+    CROSS JOIN input
+    WHERE lexicon.language = p_language
+      AND input.query <> ''
+      AND (
+        lexicon.normalized_word = input.query
+        OR lexicon.normalized_word LIKE input.query || '%'
+        OR lexicon.normalized_word OPERATOR(extensions.%) input.query
+      )
+  ),
+  search_term_candidate_ids AS (
+    SELECT lexicon.id
+    FROM public.global_lexicon AS lexicon
+    CROSS JOIN input
+    WHERE lexicon.language = p_language
+      AND input.query <> ''
+      AND EXISTS (
+        SELECT 1 FROM UNNEST(lexicon.search_terms) AS term
+        WHERE term = input.query
+          OR term LIKE input.query || '%'
+          OR extensions.similarity(term, input.query) >= 0.34
+      )
+  ),
+  candidate_ids AS (
+    SELECT id FROM word_candidate_ids
+    UNION
+    SELECT id FROM search_term_candidate_ids
   ),
   ranked AS (
     SELECT
@@ -800,15 +830,18 @@ AS $$
           ), 0)
         )
       END AS score
-    FROM public.global_lexicon AS lexicon
+    FROM candidate_ids
+    JOIN public.global_lexicon AS lexicon USING (id)
     CROSS JOIN input
-    WHERE lexicon.language = p_language AND input.query <> ''
   )
   SELECT * FROM ranked
   WHERE ranked.score >= 0.34
   ORDER BY ranked.score DESC, ranked.word ASC
   LIMIT LEAST(GREATEST(p_limit, 1), 20);
 $$;
+
+COMMENT ON FUNCTION public.search_global_lexicon(TEXT, TEXT, INTEGER) IS
+'Searches the shared lexicon. p_query must be normalized by the application canonicalizer.';
 
 CREATE OR REPLACE FUNCTION public.get_verb_family(
   p_language TEXT,
@@ -936,6 +969,8 @@ DECLARE
   current_node_id UUID;
   final_node_id UUID;
   saved_id UUID;
+  existing_normalized_word TEXT;
+  existing_type TEXT;
   saved_ids UUID[] := '{}';
 BEGIN
   IF p_language NOT IN ('de', 'en') THEN
@@ -956,6 +991,35 @@ BEGIN
     SELECT value
     FROM JSONB_ARRAY_ELEMENTS(p_entries)
   LOOP
+    saved_id := NULL;
+    existing_normalized_word := NULL;
+    existing_type := NULL;
+
+    SELECT
+      lexicon.id,
+      lexicon.normalized_word,
+      lexicon.type
+    INTO
+      saved_id,
+      existing_normalized_word,
+      existing_type
+    FROM public.global_lexicon AS lexicon
+    WHERE lexicon.language = p_language
+      AND lexicon.sense_key = entry->>'sense_key';
+
+    IF FOUND THEN
+      IF existing_normalized_word IS DISTINCT FROM entry->>'normalized_word'
+        OR existing_type IS DISTINCT FROM entry->>'type'
+      THEN
+        RAISE EXCEPTION
+          'Generated sense key conflicts with a different lexicon entry: %',
+          entry->>'sense_key';
+      END IF;
+
+      saved_ids := ARRAY_APPEND(saved_ids, saved_id);
+      CONTINUE;
+    END IF;
+
     expected_parent_id := NULL;
     final_node_id := NULL;
 
@@ -1060,22 +1124,34 @@ BEGIN
       final_node_id,
       NOW()
     )
-    ON CONFLICT (language, sense_key)
-    DO UPDATE SET
-      word = EXCLUDED.word,
-      normalized_word = EXCLUDED.normalized_word,
-      meaning_ar = EXCLUDED.meaning_ar,
-      type = EXCLUDED.type,
-      grammar_json = EXCLUDED.grammar_json,
-      commonness = EXCLUDED.commonness,
-      chunk = EXCLUDED.chunk,
-      example = EXCLUDED.example,
-      search_terms = EXCLUDED.search_terms,
-      model = EXCLUDED.model,
-      schema_version = EXCLUDED.schema_version,
-      verb_tree_node_id = EXCLUDED.verb_tree_node_id,
-      updated_at = NOW()
+    ON CONFLICT (language, sense_key) DO NOTHING
     RETURNING id INTO saved_id;
+
+    IF saved_id IS NULL THEN
+      SELECT
+        lexicon.id,
+        lexicon.normalized_word,
+        lexicon.type
+      INTO
+        saved_id,
+        existing_normalized_word,
+        existing_type
+      FROM public.global_lexicon AS lexicon
+      WHERE lexicon.language = p_language
+        AND lexicon.sense_key = entry->>'sense_key';
+
+      IF saved_id IS NULL THEN
+        RAISE EXCEPTION 'Generated lexicon entry could not be saved';
+      END IF;
+
+      IF existing_normalized_word IS DISTINCT FROM entry->>'normalized_word'
+        OR existing_type IS DISTINCT FROM entry->>'type'
+      THEN
+        RAISE EXCEPTION
+          'Generated sense key conflicts with a different lexicon entry: %',
+          entry->>'sense_key';
+      END IF;
+    END IF;
 
     saved_ids := ARRAY_APPEND(saved_ids, saved_id);
   END LOOP;
