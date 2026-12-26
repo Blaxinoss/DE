@@ -26,26 +26,26 @@ const options: {
 }[] = [
   {
     result: "instant",
-    label: "Instant",
-    detail: "Immediate recall",
+    label: "فورًا",
+    detail: "تذكرتها مباشرة",
     style: "border-[#396e61] hover:bg-[#17352f]",
   },
   {
     result: "slow",
-    label: "Slow",
-    detail: "Needed a moment",
+    label: "ببطء",
+    detail: "احتجت بعض الوقت",
     style: "border-[var(--blue-line)] hover:bg-[var(--blue-soft)]",
   },
   {
     result: "hint",
-    label: "Hint",
-    detail: "Needed some help",
+    label: "تلميح",
+    detail: "احتجت مساعدة",
     style: "border-[#755f32] hover:bg-[#30291b]",
   },
   {
     result: "wrong",
-    label: "Wrong",
-    detail: "Could not recall",
+    label: "لم أتذكر",
+    detail: "لم أصل للإجابة",
     style: "border-[#70464d] hover:bg-[var(--danger-soft)]",
   },
 ];
@@ -101,13 +101,13 @@ export default function ReviewPage() {
       setRevealed(false);
       setIndex((prev) => prev + 1);
       if (index === sessionQueue.length - 1) {
-        toast.success("Review complete", {
-          description: "Your progress and next review dates were saved.",
+        toast.success("اكتملت المراجعة", {
+          description: "تم حفظ تقدمك وموعد المراجعة القادمة.",
         });
       }
     } catch (error) {
-      toast.error("Could not save this review", {
-        description: error instanceof Error ? error.message : "Please try again.",
+      toast.error("تعذر حفظ المراجعة", {
+        description: "حاول مرة أخرى. لن يتم احتساب الإجابة قبل حفظها.",
       });
     } finally {
       setBusy(false);
@@ -118,7 +118,7 @@ export default function ReviewPage() {
       <PageHeader
         eyebrow="Retrieval practice"
         title="Review"
-        description="Can you retrieve the word quickly, without help?"
+        description="اختبر قدرتك على تذكّر الكلمة بسرعة ومن دون مساعدة."
       />
       {!current ? (
         <EmptyState
@@ -127,12 +127,12 @@ export default function ReviewPage() {
               ? "Review complete"
               : backIn
                 ? `Nothing due now — next review in ${backIn}`
-                : "Nothing due right now"
+                : "لا توجد كلمات مستحقة الآن"
           }
           text={
             sessionDone
               ? `You reviewed ${sessionDone} ${sessionDone === 1 ? "word" : "words"}. Come back when the next words are due.`
-              : "Your current schedule is clear. Activation practice may still be ready."
+              : "أنهيت الكلمات المستحقة حاليًا. قد تجد تدريبًا جاهزًا في Activate."
           }
           action={
             <Link
@@ -162,7 +162,7 @@ export default function ReviewPage() {
           <article className="surface min-h-107.5 overflow-hidden">
             <div className="border-b border-(--line) bg-(--panel-soft) px-6 py-4 sm:px-9">
               <span className="text-sm font-extrabold text-(--muted)">
-                Arabic → {details.name}
+                العربية ← {details.arabicName}
               </span>
             </div>
             <div className="flex min-h-87.5 flex-col items-center justify-center p-7 text-center sm:p-10">
@@ -171,7 +171,7 @@ export default function ReviewPage() {
                 <TargetBadge target={current.target} />
               </div>
               <p className="mt-7 text-sm font-bold text-(--muted)">
-                How do you say this in {details.name}?
+                كيف تقول هذا المعنى بـ{details.arabicName}؟
               </p>
               <h2
                 className="mt-3 max-w-xl text-3xl font-black leading-snug text-(--ink)"
@@ -223,7 +223,7 @@ export default function ReviewPage() {
                     )}
                   </div>
                   <p className="mb-3 mt-7 text-sm font-bold text-(--muted)">
-                    How did recall feel?
+                    قيّم مدى سهولة تذكّرك للإجابة بصدق:
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {options.map((option) => (
@@ -231,7 +231,9 @@ export default function ReviewPage() {
                         key={option.result}
                         disabled={busy}
                         onClick={() => void grade(option.result)}
-                        className={`min-h-20 rounded-xl border bg-(--panel-soft) p-3 text-left transition ${option.style}`}
+                        className={`min-h-20 rounded-xl border bg-(--panel-soft) p-3 text-right transition ${option.style}`}
+                        dir="rtl"
+                        lang="ar"
                       >
                         <span className="block text-sm font-black text-(--ink)">
                           {option.label}

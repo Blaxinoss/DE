@@ -126,11 +126,17 @@ export function PageHeader({
     <header className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
       <div>
         <p className="eyebrow mb-2.5">{eyebrow}</p>
-        <h1 className="text-3xl font-black tracking-[-.045em] text-[#f5f7fa] sm:text-4xl">
+        <h1
+          className="text-3xl font-black tracking-[-.045em] text-[#f5f7fa] sm:text-4xl"
+          dir="auto"
+        >
           {title}
         </h1>
         {description && (
-          <p className="mt-2.5 max-w-2xl text-base leading-7 text-[#9aa8ba]">
+          <p
+            className="mt-2.5 max-w-2xl text-base leading-7 text-[#9aa8ba]"
+            dir="auto"
+          >
             {description}
           </p>
         )}
@@ -164,8 +170,18 @@ export function EmptyState({
         <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl border border-[#30435a] bg-[#192538] text-2xl font-black text-[#b6c3f5]">
           W
         </div>
-        <h2 className="text-xl font-black text-[#f5f7fa]">{title}</h2>
-        <p className="mt-2 text-base leading-7 text-[#9aa8ba]">{text}</p>
+        <h2
+          className="text-xl font-black text-[#f5f7fa]"
+          dir="auto"
+        >
+          {title}
+        </h2>
+        <p
+          className="mt-2 text-base leading-7 text-[#9aa8ba]"
+          dir="auto"
+        >
+          {text}
+        </p>
         {action && <div className="mt-5">{action}</div>}
       </div>
     </div>

@@ -79,12 +79,12 @@ export default function ActivatePage() {
       setEvaluatedAttempts(attempts);
       setEvaluation(result);
       setWarning(actionResult.warning ?? null);
-      toast.success("Activation evaluated", {
-        description: `${evaluatedIds.length} ${evaluatedIds.length === 1 ? "word was" : "words were"} updated.`,
+      toast.success("تم تقييم التدريب", {
+        description: `تم تحديث ${evaluatedIds.length} من الكلمات المستهدفة.`,
       });
     } catch (reason) {
-      toast.error("The AI evaluation failed", {
-        description: reason instanceof Error ? reason.message : "Please try again.",
+      toast.error("تعذر تقييم الإجابة", {
+        description: "إجابتك لم تُحفظ. حاول إرسالها مرة أخرى.",
       });
     } finally {
       setBusy(false);
@@ -102,8 +102,8 @@ export default function ActivatePage() {
 
     setPendingAttempts(attempts);
     setText("");
-    toast.info("Exercise saved for this evaluation", {
-      description: `${attempts.length}/${ACTIVATION_EXERCISES_PER_REQUEST} exercises queued.`,
+    toast.info("تم ضم التمرين لمجموعة التقييم", {
+      description: `${attempts.length}/${ACTIVATION_EXERCISES_PER_REQUEST} تمارين جاهزة للتقييم.`,
     });
   };
 
@@ -137,7 +137,7 @@ export default function ActivatePage() {
       <PageHeader
         eyebrow="Production practice"
         title="Activate"
-        description="Write naturally. Up to three short exercises are evaluated together to keep feedback accurate and efficient."
+        description="استخدم الكلمات في جمل من عندك. يتم تقييم عدة تمارين معًا للحصول على ملاحظات أدق."
         action={
           readyWords.length ? (
             <div className="flex flex-wrap gap-2 text-sm font-bold">
@@ -190,7 +190,11 @@ export default function ActivatePage() {
                   Exercise {pendingAttempts.length + 1} of{" "}
                   {ACTIVATION_EXERCISES_PER_REQUEST}
                 </p>
-                <h2 className="mt-2 text-2xl font-black text-[var(--ink)]">
+                <h2
+                  className="mt-2 text-2xl font-black text-[var(--ink)]"
+                  dir="rtl"
+                  lang="ar"
+                >
                   {task.title}
                 </h2>
               </div>
@@ -200,8 +204,13 @@ export default function ActivatePage() {
                 {completedOrStagedCount + remainingWords.length}
               </span>
             </div>
-            <p className="mt-2 text-base leading-relaxed text-[var(--muted)]">
-              {task.instructions} Try to use all {activeBatch.length} words.
+            <p
+              className="mt-2 text-base leading-relaxed text-[var(--muted)]"
+              dir="rtl"
+              lang="ar"
+            >
+              {task.instructions} حاول استخدام الكلمات المطلوبة كلها وعددها{" "}
+              {activeBatch.length}.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {activeBatch.map((word) => (
@@ -296,7 +305,7 @@ export default function ActivatePage() {
             )}
 
             <p className="mt-3 text-center text-xs leading-5 text-[var(--muted)]">
-              Reviews are saved only after the whole group passes validation.
+              لن تُحدّث مواعيد المراجعة إلا بعد اكتمال تقييم المجموعة بنجاح.
             </p>
           </aside>
         </div>

@@ -9,10 +9,27 @@ import { ActivationResult, LearningLanguage } from "@/features/learning/types";
 import { AnswerComparison } from "./answer-comparison";
 
 const resultLabels: Record<ActivationResult, string> = {
-  easy: "Strong use",
-  effort: "Good with notes",
-  needed_help: "Needs practice",
-  could_not_use: "Not demonstrated",
+  easy: "استخدام قوي",
+  effort: "جيد مع ملاحظات",
+  needed_help: "يحتاج تدريبًا",
+  could_not_use: "لم يظهر في الإجابة",
+};
+
+const scoreLabels = {
+  Grammar: "القواعد",
+  Naturalness: "طبيعية التعبير",
+  Meaning: "المعنى",
+} as const;
+
+const errorTypeLabels: Record<string, string> = {
+  grammar: "القواعد",
+  meaning: "المعنى",
+  word_choice: "اختيار الكلمة",
+  word_order: "ترتيب الكلمات",
+  collocation: "التركيب اللغوي",
+  naturalness: "طبيعية التعبير",
+  spelling: "التهجئة",
+  other: "ملاحظة أخرى",
 };
 
 const resultStyles: Record<ActivationResult, string> = {
@@ -42,7 +59,13 @@ function Score({ label, value }: { label: keyof typeof scoreStyles; value: numbe
   return (
     <div className={`rounded-xl border bg-[var(--panel-muted)] p-3 ${tone.border}`}>
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-bold text-[var(--muted)]">{label}</span>
+        <span
+          className="font-bold text-[var(--muted)]"
+          dir="rtl"
+          lang="ar"
+        >
+          {scoreLabels[label]}
+        </span>
         <span className="font-black text-[var(--ink)]">{value}/10</span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
@@ -92,9 +115,7 @@ function AttemptFeedback({
               />
             )}
             <h2 className="text-xl font-black text-[var(--ink)]">
-              {attempt.sentence.correct
-                ? "Your answer works"
-                : "Your answer needs correction"}
+              {attempt.sentence.correct ? "إجابتك صحيحة" : "إجابتك تحتاج تصحيحًا"}
             </h2>
           </div>
         </div>
@@ -131,7 +152,7 @@ function AttemptFeedback({
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="surface-muted p-4 sm:p-5">
-          <p className="eyebrow">Target words</p>
+          <p className="eyebrow">الكلمات المطلوبة</p>
           <div className="mt-4 space-y-4">
             {attempt.targetWords.map((word) => {
               const result = toActivationResult(word);
@@ -171,23 +192,23 @@ function AttemptFeedback({
                   )}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <BooleanBadge
-                      label="Used"
+                      label="استخدمتها"
                       value={word.used}
                     />
                     <BooleanBadge
-                      label="Meaning"
+                      label="المعنى"
                       value={word.meaningCorrect}
                     />
                     <BooleanBadge
-                      label="Grammar"
+                      label="القواعد"
                       value={word.grammarCorrect}
                     />
                     <BooleanBadge
-                      label="Natural"
+                      label="طبيعي"
                       value={word.naturalUsage}
                     />
                     <BooleanBadge
-                      label="Collocation"
+                      label="التركيب"
                       value={word.collocationCorrect}
                     />
                   </div>
@@ -198,7 +219,7 @@ function AttemptFeedback({
         </div>
 
         <div className="surface-muted p-4 sm:p-5">
-          <p className="eyebrow">Corrections</p>
+          <p className="eyebrow">التصحيحات</p>
           {attempt.errors.length ? (
             <div className="mt-4 space-y-3">
               {attempt.errors.map((error, errorIndex) => (
@@ -208,7 +229,7 @@ function AttemptFeedback({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-extrabold capitalize text-[var(--ink)]">
-                      {error.type.replace("_", " ")}
+                      {errorTypeLabels[error.type] ?? error.type.replace("_", " ")}
                     </span>
                     <span
                       className={`rounded-full border px-2.5 py-1 text-xs font-black capitalize ${
@@ -217,7 +238,7 @@ function AttemptFeedback({
                           : "border-[#66542e] bg-[#30291b] text-[#f4d784]"
                       }`}
                     >
-                      {error.severity}
+                      {error.severity === "major" ? "مهم" : "بسيط"}
                     </span>
                   </div>
                   <p
@@ -242,7 +263,7 @@ function AttemptFeedback({
             </div>
           ) : (
             <div className="mt-4 rounded-xl border border-[#285149] bg-[#173b37] p-4 text-[#9be5d3]">
-              No specific errors found.
+              لم يتم العثور على أخطاء محددة.
             </div>
           )}
         </div>
@@ -275,15 +296,15 @@ export function ActivationFeedback({
     <div className="space-y-5">
       <div className="surface flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <p className="eyebrow">Evaluation group complete</p>
+          <p className="eyebrow">اكتمل تقييم المجموعة</p>
           <h2 className="mt-2 text-2xl font-black text-[var(--ink)]">
             {evaluation.attempts.length} exercise
             {evaluation.attempts.length === 1 ? "" : "s"} evaluated
           </h2>
           <p className="mt-2 text-sm text-[var(--muted)]">
             {allCorrect
-              ? "All answers passed the sentence check."
-              : "Review the corrections below before continuing."}
+              ? "كل الإجابات اجتازت التقييم."
+              : "راجع التصحيحات التالية قبل المتابعة."}
           </p>
         </div>
         <span
@@ -291,7 +312,7 @@ export function ActivationFeedback({
             allCorrect ? "bg-[#173b37] text-[#81d7c2]" : "bg-[#3b3320] text-[#f4d784]"
           }`}
         >
-          {allCorrect ? "All clear" : "Corrections available"}
+          {allCorrect ? "كله تمام" : "توجد تصحيحات"}
         </span>
       </div>
 

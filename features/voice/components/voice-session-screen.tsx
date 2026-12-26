@@ -29,31 +29,31 @@ import { VoiceSessionRatingDialog } from "./voice-session-rating-dialog";
 const statusCopy: Record<VoiceConnectionStatus, { label: string; detail: string }> = {
   idle: {
     label: "Ready when you are",
-    detail: "Your microphone stays off until you press Talk now.",
+    detail: "الميكروفون سيظل مغلقًا حتى تضغط Talk now.",
   },
   requesting_permission: {
     label: "Waiting for microphone",
-    detail: "Allow microphone access in your browser to continue.",
+    detail: "اسمح للمتصفح باستخدام الميكروفون حتى تبدأ المحادثة.",
   },
   connecting: {
     label: "Connecting your tutor",
-    detail: "Preparing a private realtime voice session.",
+    detail: "جارٍ تجهيز محادثة صوتية خاصة ومباشرة.",
   },
   active: {
     label: "Conversation live",
-    detail: "Speak naturally. You can interrupt the tutor at any time.",
+    detail: "تحدث بشكل طبيعي، ويمكنك مقاطعة المدرّب في أي وقت.",
   },
   ending: {
     label: "Saving your session",
-    detail: "Finalizing time, usage, and your conversation transcript.",
+    detail: "جارٍ حفظ مدة الجلسة ونص المحادثة.",
   },
   ended: {
     label: "Session complete",
-    detail: "Your practice session has been saved.",
+    detail: "تم حفظ جلسة التدريب.",
   },
   error: {
     label: "Could not connect",
-    detail: "Nothing is recording. Review the message below and try again.",
+    detail: "لا يتم تسجيل شيء الآن. راجع الرسالة التالية وحاول مرة أخرى.",
   },
 };
 
@@ -93,8 +93,8 @@ export function VoiceSessionScreen({
     setCheckingLevel(false);
 
     if (!result.ok) {
-      toast.error("Could not check your language level", {
-        description: result.message,
+      toast.error("تعذر التحقق من مستواك", {
+        description: "حاول مرة أخرى قبل بدء المحادثة.",
       });
       return;
     }
@@ -153,7 +153,11 @@ export function VoiceSessionScreen({
                   />
                   {copy.label}
                 </p>
-                <p className="mt-1 max-w-xl text-sm leading-6 text-[var(--muted)]">
+                <p
+                  className="mt-1 max-w-xl text-sm leading-6 text-[var(--muted)]"
+                  dir="rtl"
+                  lang="ar"
+                >
                   {copy.detail}
                 </p>
               </div>
