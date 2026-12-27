@@ -799,6 +799,24 @@ export type Database = {
           word: string
         }[]
       }
+      search_global_lexicon_bulk: {
+        Args: { p_inputs: Json; p_language: string; p_limit?: number }
+        Returns: {
+          input_id: string
+          id: string | null
+          language: string | null
+          sense_key: string | null
+          word: string | null
+          meaning_ar: string | null
+          type: string | null
+          grammar_json: Json | null
+          commonness: string | null
+          chunk: string | null
+          example: string | null
+          search_terms: string[] | null
+          score: number | null
+        }[]
+      }
       start_voice_session: {
         Args: { p_language: string }
         Returns: {

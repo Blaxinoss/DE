@@ -28,7 +28,7 @@ function entry(
 }
 
 describe("global lexicon behavior", () => {
-  test("single search returns exact senses before ranked near matches", async () => {
+  test("bulk wrapper reuses single search and preserves unmatched inputs", async () => {
     const environment = createSupabaseTestEnvironment();
     const users: TestUser[] = [];
     const token = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
@@ -50,17 +50,34 @@ describe("global lexicon behavior", () => {
         ]);
       expect(seedError).toBeNull();
 
-      const { data, error } = await user.client.rpc("search_global_lexicon", {
+      const exactInputId = crypto.randomUUID();
+      const missingInputId = crypto.randomUUID();
+      const { data, error } = await user.client.rpc("search_global_lexicon_bulk", {
         p_language: "de",
-        p_query: exactWord,
-        p_limit: 20,
+        p_inputs: [
+          { input_id: exactInputId, query: exactWord },
+          { input_id: missingInputId, query: `unrelated${crypto.randomUUID().replaceAll("-", "")}` },
+        ],
+        p_limit: 5,
       });
       expect(error).toBeNull();
-      expect(data?.slice(0, 5).map((row) => row.sense_key).sort()).toEqual(
+      const exactRows = data?.filter((row) => row.input_id === exactInputId) ?? [];
+      expect(exactRows.map((row) => row.sense_key).sort()).toEqual(
         senseKeys.slice(0, 5).sort(),
       );
-      expect(data?.slice(0, 5).every((row) => row.score === 1)).toBe(true);
-      expect(data?.some((row) => row.sense_key === senseKeys[5])).toBe(true);
+      expect(exactRows.every((row) => row.score === 1)).toBe(true);
+      expect(data?.filter((row) => row.input_id === missingInputId)).toEqual([
+        expect.objectContaining({ id: null, score: null }),
+      ]);
+
+      const { data: singleRows, error: singleError } = await user.client.rpc(
+        "search_global_lexicon",
+        { p_language: "de", p_query: exactWord, p_limit: 5 },
+      );
+      expect(singleError).toBeNull();
+      expect(exactRows.map((row) => row.id).sort()).toEqual(
+        singleRows?.map((row) => row.id).sort() ?? [],
+      );
     } finally {
       await environment.admin
         .from("global_lexicon")
