@@ -46,9 +46,16 @@ describe("bulkCandidateLookupSchema", () => {
   });
 
   test("keeps the bulk Gemini response schema provider-compatible", () => {
-    const schema = JSON.stringify(toGeminiJsonSchema(bulkGeneratedResponseSchema));
+    const schema = JSON.stringify(
+      toGeminiJsonSchema(bulkGeneratedResponseSchema, "shape-only"),
+    );
     expect(schema).not.toContain("superRefine");
     expect(schema).not.toContain("allOf");
     expect(schema).toContain('"results"');
+    expect(schema).toContain('"suggestion"');
+    expect(schema).not.toContain('"suggestions"');
+    expect(schema).not.toContain("maxItems");
+    expect(schema).not.toContain("format");
+    expect(schema).not.toContain("pattern");
   });
 });

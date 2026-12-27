@@ -97,7 +97,7 @@ export const bulkGeneratedResponseSchema = z.object({
     .array(
       z.object({
         inputId: z.string().uuid(),
-        suggestions: z.array(generatedWordSchema).min(1).max(3),
+        suggestion: generatedWordSchema,
       }),
     )
     .min(1)
@@ -108,15 +108,9 @@ export type BulkDocumentType = z.infer<typeof bulkDocumentTypeSchema>;
 export type BulkExtractionResponse = z.infer<typeof bulkExtractionResponseSchema>;
 export type BulkGenerationBatch = z.infer<typeof bulkGenerationBatchSchema>;
 
-export type BulkCandidateGroup = {
-  headword: string;
-  score: number;
-  senses: WordSuggestion[];
-};
-
 export type BulkCandidateMatch = {
   inputId: string;
   query: string;
-  matchKind: "exact" | "fuzzy" | null;
-  groups: BulkCandidateGroup[];
+  suggestions: WordSuggestion[];
+  generatedSuggestions: WordSuggestion[];
 };

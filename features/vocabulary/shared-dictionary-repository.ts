@@ -10,7 +10,6 @@ import type { Database, Json } from "@/lib/database.types";
 import { LearningLanguage } from "@/features/learning/types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { normalizeSearchTerm } from "@/features/vocabulary/normalize-search-term";
-import { rankBulkCandidates } from "@/features/vocabulary/bulk-import/bulk-candidate-ranking";
 import type { BulkCandidateMatch } from "@/features/vocabulary/bulk-import/bulk-import-schema";
 
 type LexiconSearchRow =
@@ -94,19 +93,18 @@ export async function searchSharedDictionaryBulkCandidates(
 
   const suggestionsByInput = new Map<string, WordSuggestion[]>();
   for (const row of data ?? []) {
-    if (!hasLexiconResult(row)) continue;
+    if (!hasLexiconResult(row) || (row.score ?? 0) < 0.98) continue;
     const suggestions = suggestionsByInput.get(row.input_id) ?? [];
     suggestions.push(fromSearchRow(row));
     suggestionsByInput.set(row.input_id, suggestions);
   }
 
-  return entries.map((entry) =>
-    rankBulkCandidates(
-      entry,
-      language,
-      suggestionsByInput.get(entry.inputId) ?? [],
-    ),
-  );
+  return entries.map((entry) => ({
+    inputId: entry.inputId,
+    query: entry.text,
+    suggestions: suggestionsByInput.get(entry.inputId) ?? [],
+    generatedSuggestions: [],
+  }));
 }
 
 export async function saveGeneratedDictionaryEntries(

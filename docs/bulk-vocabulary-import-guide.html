@@ -1,0 +1,1161 @@
+<!doctype html>
+<html
+  lang="ar"
+  dir="rtl"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <meta
+      name="color-scheme"
+      content="dark"
+    />
+    <title>دليل استيراد الكلمات بالجملة — Deutsch Coach</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080d14;
+        --panel: #111b26;
+        --panel-2: #172331;
+        --line: #294055;
+        --ink: #eef5f3;
+        --muted: #a8bac4;
+        --mint: #88e4b3;
+        --blue: #8fc9ff;
+        --amber: #ffd28c;
+        --rose: #ffadb0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 85% 0, #173047 0, transparent 28rem), var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.95 system-ui,
+          "Segoe UI",
+          Tahoma,
+          sans-serif;
+      }
+      a {
+        color: var(--blue);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 4px;
+      }
+      a:hover {
+        color: var(--mint);
+      }
+      :focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 3px;
+      }
+      code,
+      pre,
+      .latin {
+        direction: ltr;
+        unicode-bidi: isolate;
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      code {
+        color: #bfe5ff;
+        background: #0a1520;
+        border: 1px solid #264158;
+        border-radius: 0.35rem;
+        padding: 0.08rem 0.35rem;
+        font-size: 0.88em;
+      }
+      pre {
+        margin: 1rem 0;
+        padding: 1.1rem;
+        overflow-x: auto;
+        text-align: left;
+        color: #d7eaff;
+        background: #08121d;
+        border: 1px solid var(--line);
+        border-radius: 0.9rem;
+        line-height: 1.65;
+        font-size: 0.88rem;
+      }
+      pre code {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+      }
+      .layout {
+        max-width: 1500px;
+        display: grid;
+        grid-template-columns: 255px minmax(0, 1fr);
+        gap: 2rem;
+        margin: auto;
+        padding: 0 2rem 5rem;
+      }
+      .sidebar {
+        align-self: start;
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+        padding: 1.2rem;
+        background: #101b27e8;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+      }
+      .sidebar strong {
+        display: block;
+        color: var(--mint);
+        margin-bottom: 0.6rem;
+      }
+      .sidebar a {
+        display: block;
+        padding: 0.34rem 0.55rem;
+        margin: 0.08rem 0;
+        color: var(--muted);
+        text-decoration: none;
+        border-radius: 0.5rem;
+        font-size: 0.89rem;
+        line-height: 1.5;
+      }
+      .sidebar a:hover {
+        background: var(--panel-2);
+        color: var(--ink);
+      }
+      main {
+        min-width: 0;
+      }
+      .hero {
+        padding: 4rem 0 2rem;
+      }
+      .eyebrow {
+        color: var(--mint);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        line-height: 1.45;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(2.3rem, 5vw, 4.5rem);
+        margin: 0.4rem 0 1rem;
+        max-width: 17ch;
+      }
+      h2 {
+        margin: 0 0 1rem;
+        font-size: clamp(1.6rem, 3vw, 2.25rem);
+      }
+      h3 {
+        margin: 1.6rem 0 0.55rem;
+        font-size: 1.25rem;
+        color: var(--mint);
+      }
+      h4 {
+        margin: 1.2rem 0 0.4rem;
+        font-size: 1rem;
+        color: var(--blue);
+      }
+      p {
+        margin: 0.55rem 0 1rem;
+      }
+      .lead {
+        max-width: 74ch;
+        color: #c9d9df;
+        font-size: 1.15rem;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        margin-top: 1.5rem;
+      }
+      .chip {
+        padding: 0.25rem 0.75rem;
+        border: 1px solid #355b56;
+        border-radius: 100px;
+        background: #17302f;
+        color: #beefd3;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      section {
+        scroll-margin-top: 1.3rem;
+        padding: 2rem;
+        margin: 1.25rem 0;
+        background: linear-gradient(145deg, #121e2b, #101923);
+        border: 1px solid var(--line);
+        border-radius: 1.3rem;
+        box-shadow: 0 14px 40px #0002;
+      }
+      .lesson {
+        display: inline-block;
+        margin-bottom: 0.45rem;
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: var(--amber);
+        letter-spacing: 0.08em;
+      }
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 1.3rem 0;
+      }
+      .flow div,
+      .card {
+        padding: 1rem;
+        background: var(--panel-2);
+        border: 1px solid var(--line);
+        border-radius: 0.85rem;
+      }
+      .flow b {
+        display: block;
+        color: var(--mint);
+        margin-bottom: 0.2rem;
+      }
+      .flow small {
+        color: var(--muted);
+        line-height: 1.6;
+      }
+      .note {
+        padding: 0.9rem 1.1rem;
+        margin: 1rem 0;
+        border-right: 4px solid var(--blue);
+        background: #12283b;
+        border-radius: 0.75rem;
+      }
+      .warn {
+        border-right-color: var(--amber);
+        background: #2a241a;
+      }
+      .good {
+        border-right-color: var(--mint);
+        background: #183129;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin: 1rem 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 650px;
+        text-align: right;
+      }
+      th,
+      td {
+        padding: 0.8rem 0.75rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--mint);
+        background: #1a2b38;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+      td code {
+        white-space: nowrap;
+      }
+      ul,
+      ol {
+        padding-right: 1.35rem;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      details {
+        padding: 0.8rem 1rem;
+        margin: 0.7rem 0;
+        background: #152332;
+        border: 1px solid var(--line);
+        border-radius: 0.8rem;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 800;
+        color: var(--blue);
+      }
+      footer {
+        margin: 2rem 0;
+        color: var(--muted);
+        font-size: 0.87rem;
+      }
+      @media (max-width: 1020px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: static;
+          max-height: none;
+        }
+        .sidebar nav {
+          columns: 2;
+        }
+      }
+      @media (max-width: 650px) {
+        .layout {
+          padding: 0 0.8rem 3rem;
+          gap: 0.5rem;
+        }
+        section {
+          padding: 1.15rem;
+        }
+        .hero {
+          padding: 2.5rem 0.4rem 1rem;
+        }
+        .flow,
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .sidebar nav {
+          columns: 1;
+        }
+      }
+      @media print {
+        :root {
+          color-scheme: light;
+        }
+        body {
+          background: #fff;
+          color: #111;
+        }
+        .sidebar {
+          display: none;
+        }
+        .layout {
+          display: block;
+        }
+        section {
+          break-inside: avoid;
+          background: #fff;
+          border-color: #bbb;
+          box-shadow: none;
+        }
+        a,
+        h3 {
+          color: #125075;
+        }
+        pre,
+        code {
+          color: #111;
+          background: #eee;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <aside
+        class="sidebar"
+        aria-label="فهرس الدروس"
+      >
+        <strong>Deutsch Coach · دليل المطوّر</strong>
+        <nav>
+          <a href="#overview">01 · الفكرة الكبيرة</a>
+          <a href="#journey">02 · رحلة المستخدم</a>
+          <a href="#architecture">03 · خريطة الملفات</a>
+          <a href="#input">04 · قراءة المصدر والتحقق</a>
+          <a href="#search">05 · البحث والـ Ranking</a>
+          <a href="#generation">06 · التوليد والـ Schema</a>
+          <a href="#save">07 · الحفظ والـ Partial Success</a>
+          <a href="#functions">08 · فهرس الدوال</a>
+          <a href="#concepts">09 · المفاهيم الأساسية</a>
+          <a href="#examples">10 · أمثلة عملية</a>
+          <a href="#limits">11 · الحدود والنقاط المفتوحة</a>
+          <a href="#review">12 · مراجعة سريعة</a>
+        </nav>
+      </aside>
+
+      <main>
+        <header
+          class="hero"
+          id="top"
+        >
+          <div class="eyebrow">Feature deep dive / دروس قصيرة من الكود الحقيقي</div>
+          <h1>استيراد الكلمات بالجملة</h1>
+          <p class="lead">
+            من صورة أو PDF أو قائمة ملصوقة، إلى اقتراحات من المعجم المشترك، ثم توليد
+            الناقص واختيار المعاني وإضافتها لقائمة المتعلم. هذا الدليل يشرح مسار
+            التنفيذ، مسؤولية كل دالة، والقرارات التي تمنع خلط البيانات أو إهدار العمل
+            الناجح.
+          </p>
+          <div class="chips">
+            <span class="chip">Dark mode</span><span class="chip">Bulk RPC واحدة</span
+            ><span class="chip">Single Search مُعاد استخدامه</span
+            ><span class="chip">Human-in-the-loop</span
+            ><span class="chip">Partial success</span>
+          </div>
+        </header>
+
+        <section id="overview">
+          <span class="lesson">الدرس 01</span>
+          <h2>الفكرة الكبيرة: «Bulk» لا تعني خوارزمية بحث جديدة</h2>
+          <p>
+            الميزة تستقبل حتى 200 مدخل في عملية استيراد واحدة. الواجهة تمر بثلاث حالات:
+            <code>source → review → resolve</code>. البحث يستخدم
+            <code>search_global_lexicon_bulk</code> كغلاف SQL يستدعي دالة البحث الفردي
+            الموجودة <code>search_global_lexicon</code> لكل كلمة، ثم يرجّع النتائج في
+            طلب قاعدة بيانات واحد. لا توجد دالة TypeScript ثانية لإعادة ترتيب النتائج.
+          </p>
+          <div class="flow">
+            <div>
+              <b>1 · اجمع</b
+              ><small>نص ملصوق أو ملف؛ استخراج الكلمات ثم مراجعتها.</small>
+            </div>
+            <div>
+              <b>2 · طابق</b
+              ><small
+                >تطبيع البحث، RPC واحدة، تجميع النتائج حسب <code>input_id</code>.</small
+              >
+            </div>
+            <div>
+              <b>3 · احسم</b
+              ><small
+                >المستخدم يختار الـ sense، أو يطلب توليد معنى جديد، ثم يضيف المحدد
+                فقط.</small
+              >
+            </div>
+          </div>
+          <div class="note good">
+            <b>تمييز مهم:</b> وجود معنى مولّد في <code>global_lexicon</code> لا يعني أنه
+            اتضاف تلقائيًا إلى مفردات المستخدم. دول خطوتان منفصلتان.
+          </div>
+        </section>
+
+        <section id="journey">
+          <span class="lesson">الدرس 02</span>
+          <h2>رحلة المستخدم كما ينفذها الـ UI</h2>
+          <ol>
+            <li>
+              <b>Source:</b> يختار Paste أو ملف JPEG/PNG/WebP/PDF. النص الملصوق يتحلل
+              محليًا؛ الملف يذهب إلى <code>POST /api/vocabulary/bulk-extract</code>.
+            </li>
+            <li>
+              <b>Review:</b> يرى الكلمات المستخرجة، تلميح الترجمة/القواعد، ويستبعد أو
+              يعدّل ما يريد قبل البحث.
+            </li>
+            <li>
+              <b>Resolve:</b> يظهر لكل مدخل ما رجع من المعجم. لا يتم تحديد الـ senses
+              تلقائيًا، حتى لو النتيجة Exact. المستخدم يحدد المناسب، ويختار Generate لما
+              لا يناسبه الموجود.
+            </li>
+            <li>
+              <b>Generate:</b> المدخلات المختارة تُقسم لمجموعات أقصاها 10. كل مجموعة
+              تستدعي Gemini مرة واحدة، ثم تُحفظ النتائج الصحيحة في المعجم المشترك.
+            </li>
+            <li>
+              <b>Add:</b> الـ senses المحددة فقط تتحول إلى
+              <code>VocabularyDraft</code> وتُمرر إلى <code>onSave</code> الموجودة في
+              صفحة المفردات، مع <code>target</code> نشط أو سلبي.
+            </li>
+          </ol>
+          <p>
+            المكوّن الذي يدير الرحلة هو
+            <a href="../features/vocabulary/bulk-import/bulk-import-dialog.tsx"
+              ><code>BulkImportDialog</code></a
+            >. زر فتحه موجود في
+            <a href="../app/vocabulary/page.tsx"><code>app/vocabulary/page.tsx</code></a
+            >.
+          </p>
+        </section>
+
+        <section id="architecture">
+          <span class="lesson">الدرس 03</span>
+          <h2>خريطة الكود: كل طبقة مسؤولة عن إيه؟</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الطبقة</th>
+                  <th>الملفات</th>
+                  <th>المسؤولية</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>الواجهة</td>
+                  <td><code>bulk-import-dialog.tsx</code></td>
+                  <td>
+                    خطوات الاستيراد، الاختيار اليدوي، تقدم المجموعات، استدعاء الحفظ
+                    النهائي.
+                  </td>
+                </tr>
+                <tr>
+                  <td>الإدخال</td>
+                  <td>
+                    <code>bulk-paste-parser.ts</code> /
+                    <code>bulk-file-validation.ts</code>
+                  </td>
+                  <td>
+                    قراءة اللصق، إزالة التكرار، التحقق الحقيقي من نوع الملف وحجمه
+                    وصفحاته.
+                  </td>
+                </tr>
+                <tr>
+                  <td>استخراج الملف</td>
+                  <td>
+                    <code>bulk-extract/route.ts</code> /
+                    <code>bulk-file-extractor.ts</code>
+                  </td>
+                  <td>
+                    حدود HTTP والتوثيق والرصيد؛ استخراج قائمة صريحة فقط من المستند.
+                  </td>
+                </tr>
+                <tr>
+                  <td>البحث</td>
+                  <td>
+                    <code>bulk-import-actions.ts</code> /
+                    <code>shared-dictionary-repository.ts</code> / SQL migration
+                  </td>
+                  <td>
+                    التحقق من المستخدم والمدخلات، RPC واحدة، ترتيب قاعدة البيانات، تجميع
+                    النتائج.
+                  </td>
+                </tr>
+                <tr>
+                  <td>التوليد</td>
+                  <td>
+                    <code>bulk-generation-actions.ts</code> /
+                    <code>bulk-gemini-generator.ts</code> /
+                    <code>bulk-generation-prompt.ts</code>
+                  </td>
+                  <td>
+                    رصيد AI، prompt، JSON schema مناسب لجيميناي، تحليل جزئي وحفظ الناجح.
+                  </td>
+                </tr>
+                <tr>
+                  <td>العقد</td>
+                  <td>
+                    <code>bulk-import-schema.ts</code> /
+                    <code>dictionary-schema.ts</code>
+                  </td>
+                  <td>شكل البيانات والتحقق المحلي الصارم باستخدام Zod.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            الإعدادات الحدّية في
+            <a href="../features/vocabulary/bulk-import/bulk-import-config.ts"
+              ><code>bulk-import-config.ts</code></a
+            >، وتحويل Zod إلى JSON Schema في
+            <a href="../lib/ai/json-schema.ts"><code>lib/ai/json-schema.ts</code></a
+            >.
+          </p>
+        </section>
+
+        <section id="input">
+          <span class="lesson">الدرس 04</span>
+          <h2>الإدخال: لماذا نثق في الكود لا في اسم الملف؟</h2>
+          <h3>القائمة الملصوقة</h3>
+          <p>
+            <code>parsePastedVocabulary</code> يقرأ كل سطر، و<code
+              >splitVocabularyLine</code
+            >
+            يفصل الكلمة عن تلميح الترجمة عند Tab أو <code>=</code> أو فواصل مدعومة.
+            الكلمة تُطبّع بـ <code>normalizeSearchTerm</code> لإزالة التكرارات؛ أول مدخل
+            يحتفظ بهويته، وقد يأخذ تلميح ترجمة من مدخل مكرر إذا كان التلميح الأول
+            فارغًا. كل مدخل يأخذ <code>inputId</code> مستقلًا.
+          </p>
+          <h3>الملف</h3>
+          <p>
+            <code>POST</code> يرفض Origin مختلفًا، multipart غير صحيح، أو طلبًا أكبر من
+            الحد. ثم يتحقق من جلسة المستخدم ويستدعي <code>validateBulkImportFile</code>.
+            هذه تقرأ <i>bytes</i> وتستخدم <code>detectBulkFileType</code> لتتعرف على
+            Magic Bytes الخاصة بـ JPEG/PNG/WebP/PDF؛ لا يكفي امتداد الملف. PDF يُرفض إذا
+            لم نقدر نحدد عدد الصفحات أو تجاوز 3 صفحات.
+          </p>
+          <p>
+            <code>extractBulkVocabularyFile</code> يطلب من Gemini تصنيف المستند: قائمة
+            مفردات، قائمة مختلطة، نص متصل، غير مقروء، أو غير ذي صلة. يستخرج فقط الكلمات
+            المدرجة صراحة ويضع <code>needsReview</code> عند الشك في القراءة. الملف نفسه
+            يُعامل كمحتوى غير موثوق، وتعليماته لا تُنفذ. الـ API قد يعيد محاولة واحدة
+            عند أخطاء خدمة مؤقتة، على عكس توليد دفعات الكلمات.
+          </p>
+          <div class="note warn">
+            <b>حدود حالية:</b> الملف حتى 4 MB، وPDF حتى 3 صفحات، والقائمة حتى 200 مدخل.
+            النص الملصوق حتى 50,000 حرف. هذه حدود سلامة وتنفيذ، وليست وعدًا بجودة ثابتة
+            لكل حجم.
+          </div>
+        </section>
+
+        <section id="search">
+          <span class="lesson">الدرس 05</span>
+          <h2>البحث: Request واحدة، Ranking واحدة</h2>
+          <p>
+            <code>searchBulkDictionaryCandidates</code> يفحص Zod ثم التوثيق، وبعدها
+            يستدعي <code>searchSharedDictionaryBulkCandidates</code>. الأخيرة تطبّع كل
+            <code>text</code> مرة في التطبيق، وتبعث <code>input_id + query</code> في RPC
+            واحدة:
+          </p>
+          <pre><code>client.rpc("search_global_lexicon_bulk", {
+  p_language: language,
+  p_inputs: inputs,
+  p_limit: 5,
+});</code></pre>
+          <p>
+            داخل SQL،
+            <code>LEFT JOIN LATERAL public.search_global_lexicon(...)</code> يُنفذ البحث
+            الفردي لكل عنصر. <code>WITH ORDINALITY</code> يحفظ ترتيب المدخلات، و<code
+              >LEFT JOIN</code
+            >
+            يجعل المدخل بلا نتيجة موجودًا في الخرج بصف ذي <code>id = null</code>. لذلك
+            <code>hasLexiconResult</code> يستبعد الصف الفارغ.
+          </p>
+          <p>
+            بعدها يحصل <code>grouping</code> حسب <code>input_id</code> في
+            <code>Map</code>. قبل إضافة أي اقتراح للـ Map يُطبق شرط
+            <code>(row.score ?? 0) &lt; 0.98</code> فيُستبعد الأقل. لا يوجد الآن
+            <code>rankBulkCandidates</code> ولا إعادة حساب للـ score في TypeScript؛
+            ترتيب النتائج يأتي من SQL.
+          </p>
+          <pre><code>for (const row of data ?? []) {
+  if (!hasLexiconResult(row) || (row.score ?? 0) &lt; 0.98) continue;
+  const suggestions = suggestionsByInput.get(row.input_id) ?? [];
+  suggestions.push(fromSearchRow(row));
+  suggestionsByInput.set(row.input_id, suggestions);
+}</code></pre>
+          <div class="note warn">
+            <b>لا تخلط بين «مطابقة» و«قرار»:</b> <code>score ≥ 0.98</code> معيار
+            قبول/عرض المرشح في هذا التنفيذ، وليس إذنًا بـ auto-reuse. المستخدم هو من
+            يختار الـ sense. كذلك الواجهة تسمي كل نتيجة متبقية «Exact match»؛ هذا تصنيف
+            يعتمد على الدرجة، وليس اختبار مساواة مستقل للنص.
+          </div>
+          <p>
+            دالة البحث الفردي نفسها ما زالت موجودة لمسار إضافة كلمة واحدة، بحد
+            <code>8</code> نتائج؛ الغلاف Bulk يطلب حد <code>5</code> لكل كلمة. ملف SQL:
+            <a
+              href="../supabase/migrations/20261227020000_wrap_single_lexicon_search_for_bulk.sql"
+              ><code>20261227020000_wrap_single_lexicon_search_for_bulk.sql</code></a
+            >.
+          </p>
+        </section>
+
+        <section id="generation">
+          <span class="lesson">الدرس 06</span>
+          <h2>توليد الناقص: Prompt مشترك وSchema أخف</h2>
+          <p>
+            كل Batch يصل إلى <code>generateAndSaveDictionaryBatch</code> بحد أقصى 10
+            مدخلات. بعد التحقق من المدخلات والمستخدم يستهلك حصة
+            <code>generate_word</code>، ثم <code>generateDictionaryBatch</code> يستدعي
+            Gemini مرة واحدة. التوليد يطلب <b>suggestion واحد لكل inputId</b>؛ التلميحات
+            لا تُستخدم إلا لتحديد المعنى المقصود.
+          </p>
+          <p>
+            <code>buildDictionaryInstructions(language, "bulk")</code> يعيد استخدام
+            التعليمات اللغوية الأساسية الخاصة بالطلب الفردي: معنى عربي واضح، قواعد
+            باللغة المتعلَّمة، تصريفات، أمثلة، <code>senseKey</code>،
+            و<code>verbFamilyPath</code>. اختلاف Bulk المقصود هو معنى واحد لكل كلمة.
+            <code>buildBulkGenerationPrompt</code> يضيف قواعد الدفعة فقط: نفس عمق الطلب
+            الفردي، عدم اختصار الكلمات الأخيرة، عدم تكرار <code>chunk</code> داخل
+            <code>commonCollocation</code>، وحفظ <code>inputId</code> كما هو.
+          </p>
+          <div class="two">
+            <div class="card">
+              <b>Schema تُرسل لجيميناي</b>
+              <p>
+                تستعمل <code>toGeminiJsonSchema(..., "shape-only")</code>. تحتفظ ببنية
+                الحقول والأنواع، وتحذف قيودًا تفصيلية مثل <code>minItems</code> و<code
+                  >pattern</code
+                >
+                و<code>format</code> لتجنب خطأ «too many states for serving».
+              </p>
+            </div>
+            <div class="card">
+              <b>Validation بعد العودة</b>
+              <p>
+                <code>parseGeneratedBatch</code> يستعمل
+                <code>parseGeneratedWords</code> للتحقق المحلي الصارم من كل عنصر. إذًا
+                تخفيف schema عند مزود AI <b>لا</b> يعني قبول بيانات غير صالحة في
+                التطبيق.
+              </p>
+            </div>
+          </div>
+          <p>
+            الخرج يتشكل هكذا، ثم <code>toWordSuggestion</code> يحوّل
+            <code>grammarFacts</code> من قائمة مفاتيح وقيم إلى كائن
+            <code>grammar</code> تستخدمه الواجهة والحفظ:
+          </p>
+          <pre><code>{
+  "results": [
+    { "inputId": "...", "suggestion": { "word": "...", "meaningAr": "...", "grammarFacts": [/* ... */] } }
+  ]
+}</code></pre>
+        </section>
+
+        <section id="save">
+          <span class="lesson">الدرس 07</span>
+          <h2>الـ Partial Success والحفظ على مرحلتين</h2>
+          <p>
+            <code>parseGeneratedBatch</code> يبني خريطة بالـ
+            <code>inputId</code> المتوقعة. أي عنصر غير معروف، مكرر، أو غير صالح لا ينسف
+            بقية النتائج. ترجع الدالة <code>results</code> للناجح و<code
+              >failedInputIds</code
+            >
+            للناقص أو المرفوض، مع الحفاظ على ترتيب المدخلات الأصلية.
+          </p>
+          <p>
+            بعدها <code>generateAndSaveDictionaryBatch</code> تحفظ كل نتيجة صحيحة على
+            حدة عبر <code>saveGeneratedDictionaryEntries</code>. فشل حفظ كلمة واحدة يضيف
+            <code>inputId</code> إلى الفاشل ويكمل الباقي. الـ UI يحتفظ بالمجموعات
+            المكتملة، ويترك الناقص قابلًا لإعادة المحاولة. لا توجد إعادة محاولة تلقائية
+            لـ <b>Gemini generation</b> في هذا المسار؛ إعادة المحاولة اختيار واضح
+            للمستخدم.
+          </p>
+          <div class="flow">
+            <div>
+              <b>A · Gemini</b><small>ينتج بيانات محتملة؛ ليست معنى محفوظًا بعد.</small>
+            </div>
+            <div>
+              <b>B · Global Lexicon</b
+              ><small
+                >الحفظ يعيد صفوفًا بـ IDs حقيقية، ويستخدم RPC الحفظ الموجودة.</small
+              >
+            </div>
+            <div>
+              <b>C · User Vocabulary</b
+              ><small
+                ><code>addSelected</code> يمرر فقط IDs التي اختارها المستخدم إلى
+                <code>onSave</code>.</small
+              >
+            </div>
+          </div>
+          <p>
+            في <code>saveGeneratedDictionaryEntries</code> تُطبّع الكلمة
+            و<code>searchTerms</code>، ثم تستدعي RPC
+            <code>save_generated_lexicon_entries</code> باستخدام عميل Admin على الخادم.
+            قاعدة البيانات تستخدم سياسة insert-only عند تعارض <code>sense_key</code>،
+            فلا تلوّث معنى موجودًا بتحديث محتوى مولّد جديد. بعد ذلك فقط تُحوّل الصفوف
+            المحفوظة إلى <code>WordSuggestion</code> بـ <code>id</code>.
+          </p>
+          <div class="note">
+            مهم عند المحاسبة: الحصة تُستهلك قبل نداء Gemini لكل Batch. الـ Partial
+            Success يمنع ضياع النتائج الصالحة، لكنه لا يجعل كل كلمة Credit مستقلًا ولا
+            يلغي كلفة الدفعة لو فشل المزود بالكامل.
+          </div>
+        </section>
+
+        <section id="functions">
+          <span class="lesson">الدرس 08</span>
+          <h2>قاموس الدوال: من أين تبدأ القراءة؟</h2>
+          <p class="muted">
+            ابدأ بالدوال المميزة بالنجمة؛ البقية تدعمها. الروابط تفتح ملفات الكود
+            المقابلة عند قراءة الدليل من داخل المشروع.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>الدالة</th>
+                  <th>الملف</th>
+                  <th>دورها المختصر</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>BulkImportDialog</code> ★</td>
+                  <td>
+                    <a href="../features/vocabulary/bulk-import/bulk-import-dialog.tsx"
+                      >dialog</a
+                    >
+                  </td>
+                  <td>State machine للخطوات والاختيارات والنتائج.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>loadEntries</code>, <code>analyzePaste</code>,
+                    <code>analyzeFile</code>
+                  </td>
+                  <td>dialog</td>
+                  <td>تحميل المراجعة من لصق أو API استخراج.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>findMatches</code>, <code>generateSelected</code>,
+                    <code>addSelected</code> ★
+                  </td>
+                  <td>dialog</td>
+                  <td>البحث، تقسيم التوليد، وإضافة الـ senses المحددة.</td>
+                </tr>
+                <tr>
+                  <td><code>chunks</code>, <code>errorText</code></td>
+                  <td>dialog</td>
+                  <td>تقطيع قائمة التوليد ورسالة خطأ قابلة للعرض.</td>
+                </tr>
+                <tr>
+                  <td><code>StepPill</code>, <code>SenseOption</code></td>
+                  <td>dialog</td>
+                  <td>عرض تقدم الخطوات وبطاقة اختيار معنى مع حالة Already added.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>parsePastedVocabulary</code>, <code>splitVocabularyLine</code>
+                  </td>
+                  <td>
+                    <a href="../features/vocabulary/bulk-import/bulk-paste-parser.ts"
+                      >paste parser</a
+                    >
+                  </td>
+                  <td>فصل السطور والتلميحات، تطبيع وإزالة التكرار.</td>
+                </tr>
+                <tr>
+                  <td><code>POST</code> ★</td>
+                  <td>
+                    <a href="../app/api/vocabulary/bulk-extract/route.ts"
+                      >extract route</a
+                    >
+                  </td>
+                  <td>حدود الطلب، المصادقة، الحصة، ونتيجة HTTP.</td>
+                </tr>
+                <tr>
+                  <td><code>jsonError</code>, <code>fileValidationError</code></td>
+                  <td>extract route</td>
+                  <td>توحيد ردود الأخطاء ورموزها.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>validateBulkImportFile</code>, <code>detectBulkFileType</code>
+                  </td>
+                  <td>
+                    <a href="../features/vocabulary/bulk-import/bulk-file-validation.ts"
+                      >file validation</a
+                    >
+                  </td>
+                  <td>الحجم وMagic Bytes ونوع المحتوى.</td>
+                </tr>
+                <tr>
+                  <td><code>startsWith</code>, <code>countPdfPages</code></td>
+                  <td>file validation</td>
+                  <td>مطابقة توقيعات الملفات وتقدير عدد صفحات PDF.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>extractBulkVocabularyFile</code>, <code>extract</code>,
+                    <code>extractionPrompt</code>
+                  </td>
+                  <td>
+                    <a href="../features/vocabulary/bulk-import/bulk-file-extractor.ts"
+                      >extractor</a
+                    >
+                  </td>
+                  <td>طلب AI للاستخراج، schema، وإعادة محاولة أخطاء خدمة محددة.</td>
+                </tr>
+                <tr>
+                  <td><code>searchBulkDictionaryCandidates</code> ★</td>
+                  <td>
+                    <a href="../features/vocabulary/bulk-import/bulk-import-actions.ts"
+                      >search action</a
+                    >
+                  </td>
+                  <td>حاجز server action: Zod + Auth + مستودع البحث.</td>
+                </tr>
+                <tr>
+                  <td><code>searchSharedDictionaryBulkCandidates</code> ★</td>
+                  <td>
+                    <a href="../features/vocabulary/shared-dictionary-repository.ts"
+                      >repository</a
+                    >
+                  </td>
+                  <td>تطبيع، RPC واحدة، فلتر score، وتجميع النتائج.</td>
+                </tr>
+                <tr>
+                  <td><code>hasLexiconResult</code>, <code>fromSearchRow</code></td>
+                  <td>repository</td>
+                  <td>تجاهل صفوف LEFT JOIN الفارغة وتحويل صفوف البحث.</td>
+                </tr>
+                <tr>
+                  <td><code>searchSharedDictionary</code>, <code>fromRow</code></td>
+                  <td>repository</td>
+                  <td>البحث الفردي وتحويل صفوف الحفظ.</td>
+                </tr>
+                <tr>
+                  <td><code>generateAndSaveDictionaryBatch</code> ★</td>
+                  <td>
+                    <a
+                      href="../features/vocabulary/bulk-import/bulk-generation-actions.ts"
+                      >generation action</a
+                    >
+                  </td>
+                  <td>Auth + quota + generation + حفظ جزئي للناجح.</td>
+                </tr>
+                <tr>
+                  <td><code>errorMessage</code></td>
+                  <td>generation action</td>
+                  <td>ترجمة أنواع الخطأ إلى رسالة آمنة للمستخدم.</td>
+                </tr>
+                <tr>
+                  <td><code>generateDictionaryBatch</code> ★</td>
+                  <td>
+                    <a
+                      href="../features/vocabulary/bulk-import/bulk-gemini-generator.ts"
+                      >generator</a
+                    >
+                  </td>
+                  <td>نداء Gemini الواحد للدفعة وتحويل الخرج.</td>
+                </tr>
+                <tr>
+                  <td><code>parseGeneratedBatch</code> ★</td>
+                  <td>
+                    <a
+                      href="../features/vocabulary/bulk-import/bulk-generated-response.ts"
+                      >response parser</a
+                    >
+                  </td>
+                  <td>ربط IDs، رفض التكرار، والتحقق الجزئي.</td>
+                </tr>
+                <tr>
+                  <td><code>buildBulkGenerationPrompt</code></td>
+                  <td>
+                    <a
+                      href="../features/vocabulary/bulk-import/bulk-generation-prompt.ts"
+                      >bulk prompt</a
+                    >
+                  </td>
+                  <td>تعليمات خاصة بالدفعة فوق التعليمات المشتركة.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>buildDictionaryInstructions</code>,
+                    <code>toWordSuggestion</code>
+                  </td>
+                  <td>
+                    <a href="../features/vocabulary/gemini-word-generator.ts"
+                      >shared generator</a
+                    >
+                  </td>
+                  <td>قواعد لغوية مشتركة وتحويل بيانات AI لشكل التطبيق.</td>
+                </tr>
+                <tr>
+                  <td><code>saveGeneratedDictionaryEntries</code> ★</td>
+                  <td>repository</td>
+                  <td>تجهيز الكلمات وحفظها في المعجم العام بالـ RPC الموجودة.</td>
+                </tr>
+                <tr>
+                  <td><code>toGeminiJsonSchema</code></td>
+                  <td><a href="../lib/ai/json-schema.ts">schema helper</a></td>
+                  <td>إنتاج schema strict أو shape-only لمزود AI.</td>
+                </tr>
+                <tr>
+                  <td>
+                    <code>GrammarDetails</code>, <code>labelFor</code>,
+                    <code>valueFor</code>, <code>toneFor</code>
+                  </td>
+                  <td>
+                    <a href="../features/vocabulary/components/grammar-details.tsx"
+                      >grammar UI</a
+                    >
+                  </td>
+                  <td>عرض مفاتيح القواعد المسموحة، بتسميات وقيم حسب لغة التعلم.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <b>العقود بدل الدوال:</b>
+            <a href="../features/vocabulary/bulk-import/bulk-import-schema.ts"
+              ><code>bulk-import-schema.ts</code></a
+            >
+            يعرّف مدخلات البحث والتوليد، شكل استخراج الملف، وشكل رد Gemini؛
+            <code>superRefine</code> يضمن عدم تكرار <code>inputId</code>.
+          </p>
+        </section>
+
+        <section id="concepts">
+          <span class="lesson">الدرس 09</span>
+          <h2>مفاهيم تخلّي التصميم مفهوم</h2>
+          <h3>1 · Correlation ID</h3>
+          <p>
+            <code>inputId</code> هو بطاقة تعريف المدخل من أول المراجعة لآخر النتيجة. لا
+            نعتمد على ترتيب الصفوف وحده، لأن كلمة قد ترجع عدة senses وكلمة أخرى لا ترجع
+            شيئًا. لذلك التجميع بـ <code>Map&lt;inputId, suggestions[]&gt;</code>.
+          </p>
+          <h3>2 · Batch vs Concurrency</h3>
+          <p>
+            24 كلمة في Bulk RPC = طلب شبكة واحد للبحث، مع 24 عملية بحث منطقية داخل قاعدة
+            البيانات. ليس 24 RPC متوازية. التوليد مختلف: UI يقسم الكلمات إلى دفعات 10،
+            فـ 24 كلمة تحتاج حتى 3 نداءات توليد متتابعة.
+          </p>
+          <h3>3 · Source of truth</h3>
+          <p>
+            ترتيب المرشحين ودرجاتهم من SQL، صلاحية البيانات من Zod المحلي، والقرار
+            النهائي باختيار المعنى من المستخدم. كل طبقة لها سلطة واحدة واضحة؛ لا نعيد
+            بناء Ranking في الواجهة.
+          </p>
+          <h3>4 · Trust boundary</h3>
+          <p>
+            نص الملف ومدخل المستخدم وخرج AI كلها غير موثوقة. لذلك توجد حدود HTTP، فحص
+            bytes، Auth، Zod، ومراجعة بشرية. <code>shape-only</code> يسهل على Gemini
+            إخراج JSON ولا يلغي التحقق المحلي.
+          </p>
+          <h3>5 · Partial success</h3>
+          <p>
+            لو عاد 9 عناصر صحيحة من 10، نحافظ على الـ 9. ولو حفظ 8 ورفضت قاعدة البيانات
+            واحدًا، نُظهر 8 محفوظين ونبقي الفاشل للمحاولة. أما لو فشل نداء Gemini كله أو
+            JSON غير قابل للتحليل، فلا توجد عناصر يمكن إنقاذها من ذلك النداء.
+          </p>
+          <h3>6 · Data ownership</h3>
+          <p>
+            <code>global_lexicon</code> قاموس مشترك؛
+            <code>User Vocabulary</code> اختيارات شخصية. فصل الحفظين يمنع إضافة معانٍ لم
+            يخترها المستخدم، ويسمح بإعادة استخدام معنى مولّد لاحقًا.
+          </p>
+          <h3>7 · لغة التعلم ولغة الشرح</h3>
+          <p>
+            <code>meaningAr</code> بالعربي، لكن <code>word</code> والأمثلة و<code
+              >grammarFacts</code
+            >
+            باللغة التي يتعلمها الشخص: ألماني أو إنجليزي.
+            <code>GrammarDetails</code> يعرض عناوين القواعد وقيم boolean بحسب لغة
+            التعلم، ولا يترجم البيانات اللغوية إلى العربية.
+          </p>
+        </section>
+
+        <section id="examples">
+          <span class="lesson">الدرس 10</span>
+          <h2>أمثلة عملية تتبّع البيانات</h2>
+          <h3>مثال A: معنى موجود ومعنى غير موجود</h3>
+          <pre><code>Inputs:
+  A: einstellen
+  B: gehen
+
+Bulk RPC result (flat rows):
+  A → einstellen / يوظف / score 1.00
+  A → einstellen / يضبط / score 1.00
+  B → gehen      / يذهب / score 1.00
+
+Grouping:
+  A → [يوظف, يضبط]
+  B → [يذهب]
+
+UI:
+  لا اختيار تلقائي؛ المستخدم يختار المعنى المناسب.</code></pre>
+          <h3>مثال B: Partial Success</h3>
+          <pre><code>Batch input IDs: A, B, C
+Gemini response: A صالح، B ناقص، C صالح
+parseGeneratedBatch:
+  results = [A, C]
+  failedInputIds = [B]
+Save:
+  A و C يحفظان في global_lexicon
+UI:
+  B يظل قابلًا لإعادة المحاولة
+  A و C لا يدخلان User Vocabulary إلا بعد اختيار المستخدم ثم Add.</code></pre>
+          <h3>مثال C: معنى قريب لا يمر الفلتر الحالي</h3>
+          <pre><code>SQL score = 0.97 → لا يضاف إلى suggestionsByInput
+SQL score = 0.98 → يضاف ويُعرض للمستخدم
+SQL score = 1.00 → يضاف ويُعرض للمستخدم</code></pre>
+          <p>
+            لهذا لا يصح وصف التنفيذ الحالي بأنه يعرض «كل fuzzy results». الـ Single
+            Search قد يحسبها، لكن مستودع Bulk يصفّي ما تحت <code>0.98</code> قبل وصوله
+            للواجهة.
+          </p>
+        </section>
+
+        <section id="limits">
+          <span class="lesson">الدرس 11</span>
+          <h2>الحدود والنقاط المفتوحة بصراحة</h2>
+          <ul>
+            <li>
+              <b>جودة التوليد عند الحجم الكبير:</b> Batch size الآن <code>10</code>.
+              اختبارات الجودة السابقة أشارت أن 3 أغنى قليلًا، و5 مرشح توازن، لكن القرار
+              النهائي يحتاج تجارب متكررة ومراجعة بشرية؛ لم نغيّر الحجم في هذا التسليم.
+            </li>
+            <li>
+              <b>مصطلح Exact في الواجهة:</b> يعتمد على <code>score ≥ 0.98</code>، وليس
+              مقارنة نصية مستقلة. لو أردنا exact حرفيًا مستقبلًا نحتاج معيارًا صريحًا.
+            </li>
+            <li>
+              <b>Fuzzy الأقل من 0.98:</b> لا يُعرض الآن رغم أن SQL قد رتّبه. إذا أردنا
+              عرض اقتراحات أوسع للتهجئة أو المراجعة، يجب تغيير الفلتر وتجربة أثر false
+              reuse.
+            </li>
+            <li>
+              <b>تباين <code>senseKey</code>:</b> قد يولّد AI مفاتيح مختلفة لنفس المعنى
+              عبر دفعات مختلفة؛ قرار الحفظ insert-only يحمي الموجود من التحديث الملوّث،
+              لكنه لا يحل كل حالات التكرار الدلالي.
+            </li>
+            <li>
+              <b>Retries:</b> استخراج الملف عنده إعادة محاولة واحدة للأخطاء المؤقتة.
+              توليد Batch لا يعيد النداء تلقائيًا. هذه السياسة مقصودة وتؤثر على الحصة.
+            </li>
+          </ul>
+          <p>
+            الاختبارات الأقرب لهذه القرارات:
+            <a href="../features/vocabulary/bulk-import/bulk-generated-response.test.ts"
+              ><code>bulk-generated-response.test.ts</code></a
+            >،
+            <a href="../features/vocabulary/bulk-import/bulk-generation-prompt.test.ts"
+              ><code>bulk-generation-prompt.test.ts</code></a
+            >،
+            <a href="../features/vocabulary/bulk-import/bulk-import-schema.test.ts"
+              ><code>bulk-import-schema.test.ts</code></a
+            >.
+          </p>
+        </section>
+
+        <section id="review">
+          <span class="lesson">الدرس 12</span>
+          <h2>لو هتراجع الفيتشر في 10 دقائق</h2>
+          <ol>
+            <li>
+              اقرأ <code>findMatches</code> و<code>generateSelected</code> و<code
+                >addSelected</code
+              >
+              في الـ dialog؛ دي رحلة المستخدم.
+            </li>
+            <li>
+              اقرأ <code>searchSharedDictionaryBulkCandidates</code> ثم SQL wrapper؛ هنا
+              تتضح RPC الواحدة وفلتر <code>0.98</code>.
+            </li>
+            <li>
+              اقرأ <code>generateAndSaveDictionaryBatch</code> ثم
+              <code>parseGeneratedBatch</code>؛ هنا يتضح الـ partial success.
+            </li>
+            <li>
+              اقرأ
+              <code>buildDictionaryInstructions</code>
+              و<code>buildBulkGenerationPrompt</code>؛ هنا مصدر جودة المعنى والقواعد.
+            </li>
+            <li>
+              اختبر حالة معنى موجود، وحالة معنى ناقص، وحالة فشل عنصر وسط Batch، وتأكد أن
+              الإضافة الشخصية لا تحدث قبل اختيار المستخدم.
+            </li>
+          </ol>
+          <div class="note good">
+            الخلاصة:
+            <b
+              >استخرج → راجع → ابحث مرة واحدة → اختر أو ولّد → احفظ الناجح → أضف المختار
+              فقط.</b
+            >
+          </div>
+        </section>
+        <footer>
+          دليل مبني على الكود الموجود في المشروع بتاريخ 28 ديسمبر 2026.
+          <a href="#top">العودة للأعلى ↑</a>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

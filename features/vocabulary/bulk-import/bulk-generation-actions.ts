@@ -5,10 +5,10 @@ import { consumeAiQuota } from "@/lib/ai/quota";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { saveGeneratedDictionaryEntries } from "@/features/vocabulary/shared-dictionary-repository";
 import type { WordSuggestion } from "@/features/vocabulary/dictionary-schema";
-import { generateBulkDictionarySuggestions } from "./bulk-gemini-generator";
+import { generateDictionaryBatch } from "./bulk-gemini-generator";
 import { bulkGenerationBatchSchema } from "./bulk-import-schema";
 
-export type BulkGenerationResult =
+export type SavedDictionaryBatchResult =
   | {
       ok: true;
       results: Array<{
@@ -16,6 +16,7 @@ export type BulkGenerationResult =
         query: string;
         suggestions: WordSuggestion[];
       }>;
+      failedInputIds: string[];
     }
   | { ok: false; error: string };
 
@@ -34,9 +35,9 @@ function errorMessage(error: unknown): string {
   return "Could not generate this vocabulary batch.";
 }
 
-export async function generateBulkDictionaryEntries(
+export async function generateAndSaveDictionaryBatch(
   rawInput: unknown,
-): Promise<BulkGenerationResult> {
+): Promise<SavedDictionaryBatchResult> {
   try {
     const input = bulkGenerationBatchSchema.parse(rawInput);
     const client = await createServerSupabaseClient();
@@ -49,19 +50,36 @@ export async function generateBulkDictionaryEntries(
     }
 
     await consumeAiQuota(client, "generate_word");
-    const generated = await generateBulkDictionarySuggestions(input);
-    const results = [];
+    const generated = await generateDictionaryBatch(input);
+    const failed = new Set(generated.failedInputIds);
+    const results: Array<{
+      inputId: string;
+      query: string;
+      suggestions: WordSuggestion[];
+    }> = [];
 
-    for (const result of generated) {
-      const suggestions = await saveGeneratedDictionaryEntries(
-        input.language,
-        result.query,
-        result.suggestions,
-      );
-      results.push({ ...result, suggestions });
+    for (const result of generated.results) {
+      try {
+        const suggestions = await saveGeneratedDictionaryEntries(
+          input.language,
+          result.query,
+          result.suggestions,
+        );
+        if (suggestions.length === 0) throw new Error("No generated senses were saved");
+        results.push({ ...result, suggestions });
+      } catch (error) {
+        console.error(`Could not save bulk input ${result.inputId}.`, error);
+        failed.add(result.inputId);
+      }
     }
 
-    return { ok: true, results };
+    return {
+      ok: true,
+      results,
+      failedInputIds: input.entries
+        .filter((entry) => failed.has(entry.inputId))
+        .map((entry) => entry.inputId),
+    };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };
   }

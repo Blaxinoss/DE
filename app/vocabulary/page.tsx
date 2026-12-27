@@ -137,7 +137,7 @@ export default function VocabularyPage() {
               onClick={() => setImporting(true)}
             >
               <FileUp size={18} />
-              Import list
+              Import your list
             </button>
             <button
               className="btn-primary"

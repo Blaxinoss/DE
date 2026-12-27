@@ -1,50 +1,87 @@
 import type { LearningLanguage, WordType } from "@/features/learning/types";
 import { grammarKeysByType } from "@/features/vocabulary/grammar-config";
 
-const preferredLabels: Record<string, string> = {
-  article: "أداة التعريف",
-  singular: "المفرد",
-  plural: "الجمع",
-  gender: "النوع",
-  present: "المضارع",
-  thirdPerson: "تصريف الغائب",
-  past: "الماضي",
-  pastParticiple: "التصريف الثالث",
-  gerund: "صيغة ing",
-  auxiliary: "الفعل المساعد",
-  partizipII: "Partizip II",
-  reflexive: "انعكاسي",
-  separable: "قابل للفصل",
-  preposition: "حرف الجر",
-  objectCase: "الحالة الإعرابية",
-  countability: "قابلية العد",
-  transitivity: "التعدّي",
-  comparative: "صيغة المقارنة",
-  superlative: "صيغة التفضيل",
-  position: "الموقع في الجملة",
-  category: "النوع",
-  commonVerb: "فعل شائع معه",
-  commonCollocation: "تركيب شائع",
-  commonAlternative: "بديل أكثر شيوعًا",
-  usagePattern: "نمط الاستخدام",
-  literalMeaning: "المعنى الحرفي",
-  usageNote: "ملاحظة استخدام",
-  synonyms: "مرادفات",
-  variation: "صيغة أخرى",
-  register: "مستوى اللغة",
-  notes: "ملاحظات",
+const preferredLabels: Record<LearningLanguage, Record<string, string>> = {
+  en: {
+    article: "Article",
+    singular: "Singular",
+    plural: "Plural",
+    gender: "Gender",
+    present: "Present tense",
+    thirdPerson: "Third-person singular",
+    past: "Past tense",
+    pastParticiple: "Past participle",
+    gerund: "-ing form",
+    auxiliary: "Auxiliary verb",
+    partizipII: "Past participle",
+    reflexive: "Reflexive",
+    separable: "Separable",
+    preposition: "Preposition",
+    objectCase: "Object case",
+    countability: "Countability",
+    transitivity: "Transitivity",
+    comparative: "Comparative",
+    superlative: "Superlative",
+    position: "Sentence position",
+    category: "Category",
+    commonVerb: "Common verb",
+    commonCollocation: "Common collocation",
+    commonAlternative: "More common alternative",
+    usagePattern: "Usage pattern",
+    literalMeaning: "Literal meaning",
+    usageNote: "Usage note",
+    synonyms: "Synonyms",
+    variation: "Variant",
+    register: "Register",
+    notes: "Notes",
+  },
+  de: {
+    article: "Artikel",
+    singular: "Singular",
+    plural: "Plural",
+    gender: "Genus",
+    present: "Präsens",
+    thirdPerson: "3. Person Singular",
+    past: "Vergangenheit",
+    pastParticiple: "Partizip Perfekt",
+    gerund: "-ing-Form",
+    auxiliary: "Hilfsverb",
+    partizipII: "Partizip II",
+    reflexive: "Reflexiv",
+    separable: "Trennbar",
+    preposition: "Präposition",
+    objectCase: "Objektkasus",
+    countability: "Zählbarkeit",
+    transitivity: "Transitivität",
+    comparative: "Komparativ",
+    superlative: "Superlativ",
+    position: "Satzstellung",
+    category: "Kategorie",
+    commonVerb: "Häufiges Verb",
+    commonCollocation: "Häufige Wortverbindung",
+    commonAlternative: "Häufigere Alternative",
+    usagePattern: "Verwendungsmuster",
+    literalMeaning: "Wörtliche Bedeutung",
+    usageNote: "Verwendungshinweis",
+    synonyms: "Synonyme",
+    variation: "Variante",
+    register: "Sprachregister",
+    notes: "Hinweise",
+  },
 };
 
-function labelFor(key: string): string {
-  if (preferredLabels[key]) return preferredLabels[key];
+function labelFor(key: string, language: LearningLanguage): string {
+  if (preferredLabels[language][key]) return preferredLabels[language][key];
 
   const spaced = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ");
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-function valueFor(value: unknown): string | null {
+function valueFor(value: unknown, language: LearningLanguage): string | null {
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value === "boolean") return value ? "نعم" : "لا";
+  if (typeof value === "boolean") {
+    return language === "de" ? (value ? "Ja" : "Nein") : value ? "Yes" : "No";
+  }
   if (Array.isArray(value)) return value.filter(Boolean).join(" · ") || null;
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
@@ -85,7 +122,7 @@ export function GrammarDetails({
   const allowed = new Set<string>(grammarKeysByType[type]);
   const entries = Object.entries(grammar).flatMap(([key, value]) => {
     if (excluded.has(key) || !allowed.has(key)) return [];
-    const formatted = valueFor(value);
+    const formatted = valueFor(value, language);
     return formatted ? [[key, formatted] as const] : [];
   });
 
@@ -102,17 +139,15 @@ export function GrammarDetails({
         >
           <dt
             className="text-[11px] font-extrabold tracking-wide text-(--muted)"
-            dir="rtl"
-            lang="ar"
+            dir="auto"
+            lang={language}
           >
-            {labelFor(key)}
+            {labelFor(key, language)}
           </dt>
           <dd
             className="mt-0.5 text-sm font-bold text-(--ink)"
             dir="auto"
-            lang={
-              ["usageNote", "literalMeaning", "notes"].includes(key) ? "ar" : language
-            }
+            lang={language}
           >
             {value}
           </dd>

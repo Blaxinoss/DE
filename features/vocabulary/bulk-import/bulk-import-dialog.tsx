@@ -24,7 +24,7 @@ import { languageDetails } from "@/features/learning/language-config";
 import { WordIdentity } from "@/features/vocabulary/components/word-identity";
 import type { WordSuggestion } from "@/features/vocabulary/dictionary-schema";
 import { searchBulkDictionaryCandidates } from "./bulk-import-actions";
-import { generateBulkDictionaryEntries } from "./bulk-generation-actions";
+import { generateAndSaveDictionaryBatch } from "./bulk-generation-actions";
 import {
   BULK_GENERATION_BATCH_SIZE,
   MAX_BULK_IMPORT_FILE_BYTES,
@@ -39,6 +39,7 @@ import type {
 type Step = "source" | "review" | "resolve";
 type SourceMode = "paste" | "file";
 type EditableEntry = BulkImportEntry & { selected: boolean };
+const EXACT_CANDIDATE_SCORE = 0.98;
 
 function chunks<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
@@ -170,7 +171,8 @@ export function BulkImportDialog({
 
   const selectedEntries = entries.filter((entry) => entry.selected);
   const allSuggestions = useMemo(
-    () => matches.flatMap((match) => match.groups.flatMap((group) => group.senses)),
+    () =>
+      matches.flatMap((match) => [...match.suggestions, ...match.generatedSuggestions]),
     [matches],
   );
   const selectedSuggestions = allSuggestions.filter(
@@ -268,7 +270,7 @@ export function BulkImportDialog({
       setGenerationIds(
         new Set(
           result.matches
-            .filter((match) => match.groups.length === 0)
+            .filter((match) => match.suggestions.length === 0)
             .map((match) => match.inputId),
         ),
       );
@@ -291,9 +293,10 @@ export function BulkImportDialog({
     setProgress(0);
 
     try {
+      let failedCount = 0;
       for (let index = 0; index < batches.length; index += 1) {
         const batch = batches[index]!;
-        const result = await generateBulkDictionaryEntries({
+        const result = await generateAndSaveDictionaryBatch({
           language,
           entries: batch.map(({ inputId, text, translationHint, grammarHint }) => ({
             inputId,
@@ -303,6 +306,7 @@ export function BulkImportDialog({
           })),
         });
         if (!result.ok) throw new Error(result.error);
+        failedCount += result.failedInputIds.length;
 
         setMatches((current) =>
           current.map((match) => {
@@ -312,13 +316,9 @@ export function BulkImportDialog({
             if (!generated) return match;
             return {
               ...match,
-              groups: [
-                ...match.groups,
-                {
-                  headword: `generated:${generated.query}`,
-                  score: 1,
-                  senses: generated.suggestions,
-                },
+              generatedSuggestions: [
+                ...match.generatedSuggestions,
+                ...generated.suggestions,
               ],
             };
           }),
@@ -329,6 +329,11 @@ export function BulkImportDialog({
         );
         setGeneratedIds((current) => new Set([...current, ...completed]));
         setProgress(index + 1);
+      }
+      if (failedCount > 0) {
+        setMessage(
+          `${failedCount} ${failedCount === 1 ? "entry" : "entries"} could not be generated or saved. Successful entries were kept; retry the remaining ones.`,
+        );
       }
     } catch (error) {
       setMessage(
@@ -464,7 +469,7 @@ export function BulkImportDialog({
                     className="field min-h-64 resize-y leading-7"
                     value={pastedText}
                     onChange={(event) => setPastedText(event.target.value)}
-                    placeholder={`sich erinnern = يتذكر\nabhängig von = يعتمد على\nzuverlässig`}
+                    placeholder={`sich erinnern = يتذكر\nabhängig von = يعتمد على\nzuverlässig = ....`}
                     lang={language}
                     autoFocus
                   />
@@ -474,7 +479,10 @@ export function BulkImportDialog({
                   </p>
                 </div>
               ) : (
-                <label className="group grid min-h-64 w-full place-items-center rounded-2xl border border-dashed border-[var(--blue-line)] bg-[var(--blue-soft)] p-8 text-center transition hover:border-[var(--blue)]">
+                <label
+                  className={`group grid min-h-64 w-full place-items-center rounded-2xl border border-dashed
+                 border-[var(--blue-line)] ${file ? "bg-cyan-900" : "bg-[var(--blue-soft)]"} p-8 text-center transition hover:border-[var(--blue)]`}
+                >
                   <input
                     type="file"
                     className="hidden"
@@ -485,7 +493,7 @@ export function BulkImportDialog({
                     }}
                   />
                   <span>
-                    <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--panel)] text-[var(--blue)]">
+                    <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-(--panel) text-[var(--blue)]">
                       <FileText size={26} />
                     </span>
                     <span className="mt-4 block font-black text-[var(--ink)]">
@@ -507,7 +515,7 @@ export function BulkImportDialog({
                 <div>
                   <h3 className="text-lg font-black">Review extracted entries</h3>
                   <p className="text-sm text-[var(--muted)]">
-                    Correct OCR mistakes and remove anything you do not want to search.
+                    Correct mistakes and remove anything you do not want to search.
                   </p>
                 </div>
                 <span className="chip">
@@ -637,6 +645,12 @@ export function BulkImportDialog({
                 );
                 const wantsGeneration = generationIds.has(match.inputId);
                 const wasGenerated = generatedIds.has(match.inputId);
+                const hasExact = match.suggestions.some(
+                  (suggestion) => (suggestion.score ?? 0) >= EXACT_CANDIDATE_SCORE,
+                );
+                const hasSimilar = match.suggestions.some(
+                  (suggestion) => (suggestion.score ?? 0) < EXACT_CANDIDATE_SCORE,
+                );
                 return (
                   <article
                     key={match.inputId}
@@ -652,13 +666,17 @@ export function BulkImportDialog({
                             {match.query}
                           </h3>
                           <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${match.matchKind === "exact" ? "bg-[var(--lime-soft)] text-[var(--lime)]" : match.matchKind === "fuzzy" ? "bg-[#2d271a] text-[var(--amber)]" : "bg-[var(--panel-soft)] text-[var(--muted)]"}`}
+                            className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${hasExact ? "bg-[var(--lime-soft)] text-[var(--lime)]" : hasSimilar ? "bg-[#2d271a] text-[var(--amber)]" : "bg-[var(--panel-soft)] text-[var(--muted)]"}`}
                           >
-                            {match.matchKind === "exact"
-                              ? "Exact"
-                              : match.matchKind === "fuzzy"
-                                ? "Fuzzy · check spelling"
-                                : "No match"}
+                            {hasExact
+                              ? hasSimilar
+                                ? "Exact + similar"
+                                : "Exact"
+                              : hasSimilar
+                                ? "Similar · check spelling"
+                                : wasGenerated
+                                  ? "Generated"
+                                  : "No match"}
                           </span>
                         </div>
                         {source?.translationHint && (
@@ -693,53 +711,58 @@ export function BulkImportDialog({
                       </button>
                     </div>
                     <div className="space-y-4 p-4">
-                      {match.groups.length === 0 && (
-                        <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
-                          No shared dictionary candidate. Keep “Will generate” selected
-                          to create it with AI.
-                        </p>
-                      )}
-                      {match.groups.map((group) => (
-                        <div
-                          key={group.headword}
-                          className="space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-3 text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
-                            <span>
-                              {group.headword.startsWith("generated:")
-                                ? "AI generated options"
-                                : group.headword}
-                            </span>
-                            {match.matchKind === "fuzzy" &&
-                              !group.headword.startsWith("generated:") && (
-                                <span>{Math.round(group.score * 100)}% text match</span>
-                              )}
-                          </div>
-                          <div className="grid gap-2 lg:grid-cols-2">
-                            {group.senses.map((sense) => {
-                              const id = sense.id;
-                              return (
-                                <SenseOption
-                                  key={id ?? sense.senseKey}
-                                  suggestion={sense}
-                                  language={language}
-                                  selected={id ? selectedSenseIds.has(id) : false}
-                                  alreadyAdded={id ? existingLexiconIds.has(id) : false}
-                                  onToggle={() => {
-                                    if (!id) return;
-                                    setSelectedSenseIds((current) => {
-                                      const next = new Set(current);
-                                      if (next.has(id)) next.delete(id);
-                                      else next.add(id);
-                                      return next;
-                                    });
-                                  }}
-                                />
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
+                      {match.suggestions.length === 0 &&
+                        match.generatedSuggestions.length === 0 && (
+                          <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
+                            No shared dictionary candidate. Keep “Will generate”
+                            selected to create it with AI.
+                          </p>
+                        )}
+                      <div className="grid gap-3 lg:grid-cols-2">
+                        {[
+                          ...match.suggestions.map((sense) => ({
+                            sense,
+                            generated: false,
+                          })),
+                          ...match.generatedSuggestions.map((sense) => ({
+                            sense,
+                            generated: true,
+                          })),
+                        ].map(({ sense, generated }) => {
+                          const id = sense.id;
+                          return (
+                            <div
+                              key={`${generated ? "generated" : "dictionary"}:${id ?? sense.senseKey}`}
+                              className="space-y-2"
+                            >
+                              <span
+                                className={`block text-xs font-extrabold uppercase tracking-wider ${generated ? "text-[var(--blue)]" : (sense.score ?? 0) >= EXACT_CANDIDATE_SCORE ? "text-[var(--lime)]" : "text-[var(--amber)]"}`}
+                              >
+                                {generated
+                                  ? "AI generated"
+                                  : (sense.score ?? 0) >= EXACT_CANDIDATE_SCORE
+                                    ? "Exact match"
+                                    : `${Math.round((sense.score ?? 0) * 100)}% text match`}
+                              </span>
+                              <SenseOption
+                                suggestion={sense}
+                                language={language}
+                                selected={id ? selectedSenseIds.has(id) : false}
+                                alreadyAdded={id ? existingLexiconIds.has(id) : false}
+                                onToggle={() => {
+                                  if (!id) return;
+                                  setSelectedSenseIds((current) => {
+                                    const next = new Set(current);
+                                    if (next.has(id)) next.delete(id);
+                                    else next.add(id);
+                                    return next;
+                                  });
+                                }}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </article>
                 );

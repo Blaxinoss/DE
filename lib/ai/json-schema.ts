@@ -1,7 +1,20 @@
 import { z } from "zod";
 
-export function toGeminiJsonSchema(schema: z.ZodType): unknown {
+export function toGeminiJsonSchema(
+  schema: z.ZodType,
+  mode: "strict" | "shape-only" = "strict",
+): unknown {
   const jsonSchema = z.toJSONSchema(schema);
+  const validationConstraints = new Set([
+    "minItems",
+    "maxItems",
+    "minLength",
+    "maxLength",
+    "pattern",
+    "format",
+    "minimum",
+    "maximum",
+  ]);
   const allowed = new Set([
     "$id",
     "$defs",
@@ -34,7 +47,10 @@ export function toGeminiJsonSchema(schema: z.ZodType): unknown {
 
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => allowed.has(key))
+        .filter(
+          ([key]) =>
+            allowed.has(key) && (mode === "strict" || !validationConstraints.has(key)),
+        )
         .map(([key, child]) => {
           if (
             (key === "properties" || key === "$defs") &&
