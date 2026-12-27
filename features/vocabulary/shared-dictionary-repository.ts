@@ -10,17 +10,11 @@ import type { Database, Json } from "@/lib/database.types";
 import { LearningLanguage } from "@/features/learning/types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { normalizeSearchTerm } from "@/features/vocabulary/normalize-search-term";
-import { BULK_FUZZY_HEADWORD_LIMIT } from "@/features/vocabulary/bulk-import/bulk-import-config";
-import type {
-  BulkCandidateGroup,
-  BulkCandidateMatch,
-} from "@/features/vocabulary/bulk-import/bulk-import-schema";
+import { rankBulkCandidates } from "@/features/vocabulary/bulk-import/bulk-candidate-ranking";
+import type { BulkCandidateMatch } from "@/features/vocabulary/bulk-import/bulk-import-schema";
 
 type LexiconSearchRow =
   Database["public"]["Functions"]["search_global_lexicon"]["Returns"][number];
-
-type BulkLexiconSearchRow =
-  Database["public"]["Functions"]["search_global_lexicon_bulk_candidates"]["Returns"][number];
 
 type LexiconRow = Database["public"]["Tables"]["global_lexicon"]["Row"];
 
@@ -62,11 +56,12 @@ export async function searchSharedDictionary(
   client: SupabaseClient<Database>,
   language: LearningLanguage,
   query: string,
+  limit = 8,
 ): Promise<WordSuggestion[]> {
   const { data, error } = await client.rpc("search_global_lexicon", {
     p_language: language,
     p_query: normalizeSearchTerm(query, language),
-    p_limit: 8,
+    p_limit: limit,
   });
 
   if (error) throw error;
@@ -78,52 +73,27 @@ export async function searchSharedDictionaryBulkCandidates(
   language: LearningLanguage,
   entries: Array<{ inputId: string; text: string }>,
 ): Promise<BulkCandidateMatch[]> {
-  const inputs = entries.map((entry) => ({
-    input_id: entry.inputId,
-    query: normalizeSearchTerm(entry.text, language),
-  }));
-  const { data, error } = await client.rpc("search_global_lexicon_bulk_candidates", {
-    p_language: language,
-    p_inputs: inputs as Json,
-    p_fuzzy_limit: BULK_FUZZY_HEADWORD_LIMIT,
-  });
-
-  if (error) throw error;
-
-  const rowsByInput = new Map<string, BulkLexiconSearchRow[]>();
-  for (const row of data ?? []) {
-    const rows = rowsByInput.get(row.input_id) ?? [];
-    rows.push(row);
-    rowsByInput.set(row.input_id, rows);
-  }
-
-  return entries.map((entry) => {
-    const rows = rowsByInput.get(entry.inputId) ?? [];
-    const groupsByHeadword = new Map<string, BulkCandidateGroup>();
-
-    for (const row of rows) {
-      const group = groupsByHeadword.get(row.matched_headword) ?? {
-        headword: row.matched_headword,
-        score: row.score,
-        senses: [],
-      };
-
-      if (!group.senses.some((sense) => sense.id === row.id)) {
-        group.senses.push(fromSearchRow(row));
+  // Keep the existing single-word ranking as the only candidate search. Limit
+  // concurrent calls so a large import does not flood the database.
+  const matches = new Array<BulkCandidateMatch>(entries.length);
+  let nextIndex = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(8, entries.length) }, async () => {
+      while (nextIndex < entries.length) {
+        const index = nextIndex++;
+        const entry = entries[index]!;
+        const suggestions = await searchSharedDictionary(
+          client,
+          language,
+          entry.text,
+          20,
+        );
+        matches[index] = rankBulkCandidates(entry, language, suggestions);
       }
-      groupsByHeadword.set(row.matched_headword, group);
-    }
+    }),
+  );
 
-    return {
-      inputId: entry.inputId,
-      query: entry.text,
-      matchKind:
-        rows[0]?.match_kind === "exact" || rows[0]?.match_kind === "fuzzy"
-          ? rows[0].match_kind
-          : null,
-      groups: [...groupsByHeadword.values()],
-    };
-  });
+  return matches;
 }
 
 export async function saveGeneratedDictionaryEntries(

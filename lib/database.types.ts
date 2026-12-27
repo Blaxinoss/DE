@@ -799,26 +799,6 @@ export type Database = {
           word: string
         }[]
       }
-      search_global_lexicon_bulk_candidates: {
-        Args: { p_fuzzy_limit?: number; p_inputs: Json; p_language: string }
-        Returns: {
-          chunk: string
-          commonness: string
-          example: string
-          grammar_json: Json
-          id: string
-          input_id: string
-          language: string
-          match_kind: string
-          matched_headword: string
-          meaning_ar: string
-          score: number
-          search_terms: string[]
-          sense_key: string
-          type: string
-          word: string
-        }[]
-      }
       start_voice_session: {
         Args: { p_language: string }
         Returns: {
