@@ -28,6 +28,80 @@ function entry(
 }
 
 describe("global lexicon behavior", () => {
+  test("bulk lookup returns all exact senses or all senses under the top three fuzzy headwords", async () => {
+    const environment = createSupabaseTestEnvironment();
+    const users: TestUser[] = [];
+    const token = crypto.randomUUID().replaceAll("-", "").slice(0, 10);
+    const exactWord = `bulkexact${token}`;
+    const fuzzyStem = `bulk${token}lernen`;
+    const senseKeys = [
+      ...Array.from({ length: 4 }, (_, index) => `bulk-exact-${token}-${index}`),
+      `bulk-near-exact-${token}`,
+      `bulk-fuzzy-main-one-${token}`,
+      `bulk-fuzzy-main-two-${token}`,
+      `bulk-fuzzy-two-${token}`,
+      `bulk-fuzzy-three-${token}`,
+      `bulk-fuzzy-four-${token}`,
+    ];
+
+    try {
+      const user = await createTestUser(environment, "bulk-lexicon-search");
+      users.push(user);
+
+      const { error: seedError } = await environment.admin
+        .from("global_lexicon")
+        .insert([
+          ...senseKeys.slice(0, 4).map((senseKey) => entry(senseKey, exactWord)),
+          entry(senseKeys[4]!, `${exactWord}x`),
+          entry(senseKeys[5]!, fuzzyStem),
+          entry(senseKeys[6]!, fuzzyStem),
+          entry(senseKeys[7]!, `${fuzzyStem}x`),
+          entry(senseKeys[8]!, `${fuzzyStem.slice(0, -1)}d`),
+          entry(senseKeys[9]!, `${fuzzyStem.slice(0, -2)}ar`),
+        ]);
+      expect(seedError).toBeNull();
+
+      const exactInputId = crypto.randomUUID();
+      const fuzzyInputId = crypto.randomUUID();
+      const { data, error } = await user.client.rpc(
+        "search_global_lexicon_bulk_candidates",
+        {
+          p_language: "de",
+          p_inputs: [
+            { input_id: exactInputId, query: exactWord },
+            { input_id: fuzzyInputId, query: `${fuzzyStem.slice(0, -2)}enn` },
+          ],
+          p_fuzzy_limit: 3,
+        },
+      );
+      expect(error).toBeNull();
+
+      const exactRows = data?.filter((row) => row.input_id === exactInputId) ?? [];
+      expect(new Set(exactRows.map((row) => row.match_kind))).toEqual(
+        new Set(["exact"]),
+      );
+      expect(exactRows.map((row) => row.sense_key).sort()).toEqual(
+        senseKeys.slice(0, 4).sort(),
+      );
+      expect(exactRows.some((row) => row.sense_key === senseKeys[4])).toBe(false);
+
+      const fuzzyRows = data?.filter((row) => row.input_id === fuzzyInputId) ?? [];
+      expect(fuzzyRows.every((row) => row.match_kind === "fuzzy")).toBe(true);
+      expect(
+        new Set(fuzzyRows.map((row) => row.matched_headword)).size,
+      ).toBeLessThanOrEqual(3);
+      expect(fuzzyRows.map((row) => row.sense_key)).toEqual(
+        expect.arrayContaining([senseKeys[5]!, senseKeys[6]!]),
+      );
+    } finally {
+      await environment.admin
+        .from("global_lexicon")
+        .delete()
+        .in("sense_key", senseKeys);
+      await deleteTestUsers(environment, users);
+    }
+  }, 30_000);
+
   test("ranks exact word, alias, prefix, and fuzzy matches in that order", async () => {
     const environment = createSupabaseTestEnvironment();
     const users: TestUser[] = [];

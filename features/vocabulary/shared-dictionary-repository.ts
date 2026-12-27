@@ -10,9 +10,17 @@ import type { Database, Json } from "@/lib/database.types";
 import { LearningLanguage } from "@/features/learning/types";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { normalizeSearchTerm } from "@/features/vocabulary/normalize-search-term";
+import { BULK_FUZZY_HEADWORD_LIMIT } from "@/features/vocabulary/bulk-import/bulk-import-config";
+import type {
+  BulkCandidateGroup,
+  BulkCandidateMatch,
+} from "@/features/vocabulary/bulk-import/bulk-import-schema";
 
 type LexiconSearchRow =
   Database["public"]["Functions"]["search_global_lexicon"]["Returns"][number];
+
+type BulkLexiconSearchRow =
+  Database["public"]["Functions"]["search_global_lexicon_bulk_candidates"]["Returns"][number];
 
 type LexiconRow = Database["public"]["Tables"]["global_lexicon"]["Row"];
 
@@ -63,6 +71,59 @@ export async function searchSharedDictionary(
 
   if (error) throw error;
   return (data ?? []).map(fromSearchRow);
+}
+
+export async function searchSharedDictionaryBulkCandidates(
+  client: SupabaseClient<Database>,
+  language: LearningLanguage,
+  entries: Array<{ inputId: string; text: string }>,
+): Promise<BulkCandidateMatch[]> {
+  const inputs = entries.map((entry) => ({
+    input_id: entry.inputId,
+    query: normalizeSearchTerm(entry.text, language),
+  }));
+  const { data, error } = await client.rpc("search_global_lexicon_bulk_candidates", {
+    p_language: language,
+    p_inputs: inputs as Json,
+    p_fuzzy_limit: BULK_FUZZY_HEADWORD_LIMIT,
+  });
+
+  if (error) throw error;
+
+  const rowsByInput = new Map<string, BulkLexiconSearchRow[]>();
+  for (const row of data ?? []) {
+    const rows = rowsByInput.get(row.input_id) ?? [];
+    rows.push(row);
+    rowsByInput.set(row.input_id, rows);
+  }
+
+  return entries.map((entry) => {
+    const rows = rowsByInput.get(entry.inputId) ?? [];
+    const groupsByHeadword = new Map<string, BulkCandidateGroup>();
+
+    for (const row of rows) {
+      const group = groupsByHeadword.get(row.matched_headword) ?? {
+        headword: row.matched_headword,
+        score: row.score,
+        senses: [],
+      };
+
+      if (!group.senses.some((sense) => sense.id === row.id)) {
+        group.senses.push(fromSearchRow(row));
+      }
+      groupsByHeadword.set(row.matched_headword, group);
+    }
+
+    return {
+      inputId: entry.inputId,
+      query: entry.text,
+      matchKind:
+        rows[0]?.match_kind === "exact" || rows[0]?.match_kind === "fuzzy"
+          ? rows[0].match_kind
+          : null,
+      groups: [...groupsByHeadword.values()],
+    };
+  });
 }
 
 export async function saveGeneratedDictionaryEntries(

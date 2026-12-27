@@ -2,6 +2,7 @@ import "server-only";
 
 import { ApiError } from "@google/genai";
 import { languageDetails } from "@/features/learning/language-config";
+import type { LearningLanguage } from "@/features/learning/types";
 import { geminiModel, getGeminiClient } from "@/lib/ai/gemini-client";
 import { toGeminiJsonSchema } from "@/lib/ai/json-schema";
 import {
@@ -15,10 +16,10 @@ import {
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
-function buildPrompt(input: WordQuery): string {
-  const language = languageDetails[input.language];
+export function buildDictionaryInstructions(languageCode: LearningLanguage): string {
+  const language = languageDetails[languageCode];
   const verbFamilyRules =
-    input.language === "de"
+    languageCode === "de"
       ? `- For German separable and prefixed verbs, include only real present-day verbs as intermediate steps. Examples: "annehmen" -> ["nehmen", "annehmen"] and "wiederaufnehmen" -> ["nehmen", "aufnehmen", "wiederaufnehmen"].
 - Remove "sich" from every verbFamilyPath item; the path for "sich erinnern" ends in "erinnern".`
       : `- Treat English prefixed verbs and phrasal verbs as verb families. Examples: "overreact" -> ["act", "react", "overreact"], "rewrite" -> ["write", "rewrite"], and "take over" -> ["take", "take over"].
@@ -65,13 +66,17 @@ ${verbFamilyRules}
 - A shared spelling, historical origin, similar meaning, or synonymy is not enough to claim a family relationship. Do not connect unrelated verbs such as "gefallen" and "fallen" merely because their spelling overlaps.
 - If no clear and useful parent exists, or if you are uncertain, return only the current canonical verb, for example ["erinnern"] or ["decide"]. Never invent an intermediate verb.
 - Distinct senses or constructions of the same verb must return exactly the same verbFamilyPath.
-- Never return learning state, target, review timing, or user-specific data.
+- Never return learning state, target, review timing, or user-specific data.`;
+}
+
+function buildPrompt(input: WordQuery): string {
+  return `${buildDictionaryInstructions(input.language)}
 
 Query:
 ${JSON.stringify(input.query)}`;
 }
 
-function toSuggestion(candidate: GeneratedWord): WordSuggestion {
+export function toWordSuggestion(candidate: GeneratedWord): WordSuggestion {
   return {
     id: null,
     senseKey: candidate.senseKey,
@@ -106,7 +111,7 @@ async function generate(input: WordQuery): Promise<WordSuggestion[]> {
   }
 
   const output = parseGeneratedWords(JSON.parse(response.text), input.language);
-  return output.suggestions.map(toSuggestion);
+  return output.suggestions.map(toWordSuggestion);
 }
 
 export async function generateDictionarySuggestions(

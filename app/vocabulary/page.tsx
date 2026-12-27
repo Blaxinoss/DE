@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
+  FileUp,
   Network,
   Pencil,
   Plus,
@@ -33,6 +34,7 @@ import {
 import { PronunciationButton } from "@/features/tts/components/pronunciation-button";
 import { toast } from "sonner";
 import { WordFamilyDialog } from "@/features/word-tree/components/word-family-dialog";
+import { BulkImportDialog } from "@/features/vocabulary/bulk-import/bulk-import-dialog";
 
 export default function VocabularyPage() {
   const { language, words, loading, createWords, updateWord, deleteWord } =
@@ -43,6 +45,7 @@ export default function VocabularyPage() {
   const [state, setState] = useState<VocabularyState | "all">("all");
   const [wordType, setWordType] = useState<"all" | WordType>("all");
   const [editing, setEditing] = useState<Vocabulary | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedFamilyWord, setSelectedFamilyWord] = useState<{
     lemma: string;
@@ -128,13 +131,22 @@ export default function VocabularyPage() {
         title={`${details.name} words worth using`}
         description={`Build ${details.name} vocabulary for recognition, recall and natural active use.`}
         action={
-          <button
-            className="btn-primary"
-            onClick={() => setEditing("new")}
-          >
-            <Plus size={18} />
-            Add vocabulary
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="btn-secondary"
+              onClick={() => setImporting(true)}
+            >
+              <FileUp size={18} />
+              Import list
+            </button>
+            <button
+              className="btn-primary"
+              onClick={() => setEditing("new")}
+            >
+              <Plus size={18} />
+              Add vocabulary
+            </button>
+          </div>
         }
       />
 
@@ -393,6 +405,15 @@ export default function VocabularyPage() {
               toast.success("Vocabulary updated");
             });
           }}
+        />
+      )}
+
+      {importing && (
+        <BulkImportDialog
+          language={language}
+          existingLexiconIds={existingLexiconIds}
+          onClose={() => setImporting(false)}
+          onSave={createWords}
         />
       )}
 
