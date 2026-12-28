@@ -23,18 +23,18 @@ import type {
 import { languageDetails } from "@/features/learning/language-config";
 import { WordIdentity } from "@/features/vocabulary/components/word-identity";
 import type { WordSuggestion } from "@/features/vocabulary/dictionary-schema";
-import { searchBulkDictionaryCandidates } from "./bulk-import-actions";
-import { generateAndSaveDictionaryBatch } from "./bulk-generation-actions";
+import { searchBulkDictionaryCandidates } from "../bulk-import-actions";
+import { generateAndSaveDictionaryBatch } from "../bulk-generation-actions";
 import {
   BULK_GENERATION_BATCH_SIZE,
   MAX_BULK_IMPORT_FILE_BYTES,
-} from "./bulk-import-config";
-import { parsePastedVocabulary } from "./bulk-paste-parser";
+} from "../bulk-import-config";
+import { parsePastedVocabulary } from "../bulk-paste-parser";
 import type {
   BulkCandidateMatch,
   BulkExtractionResponse,
   BulkImportEntry,
-} from "./bulk-import-schema";
+} from "../bulk-import-schema";
 
 type Step = "source" | "review" | "resolve";
 type SourceMode = "paste" | "file";

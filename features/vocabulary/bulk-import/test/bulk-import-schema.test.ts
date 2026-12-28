@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 import { toGeminiJsonSchema } from "@/lib/ai/json-schema";
 import {
   bulkCandidateLookupSchema,
+  bulkExtractionResponseSchema,
   bulkGeneratedResponseSchema,
   bulkGenerationBatchSchema,
-} from "./bulk-import-schema";
+  geminiBulkExtractionSchema,
+} from "../bulk-import-schema";
 
 const firstId = "00000000-0000-4000-8000-000000000001";
 
@@ -57,5 +59,28 @@ describe("bulkCandidateLookupSchema", () => {
     expect(schema).not.toContain("maxItems");
     expect(schema).not.toContain("format");
     expect(schema).not.toContain("pattern");
+  });
+
+  test("keeps file extraction limits local while sending Gemini a lighter schema", () => {
+    const schema = JSON.stringify(toGeminiJsonSchema(geminiBulkExtractionSchema));
+    expect(schema).toContain('"documentType"');
+    expect(schema).toContain('"entries"');
+    expect(schema).not.toContain("maxItems");
+    expect(schema).not.toContain("maxLength");
+
+    expect(
+      bulkExtractionResponseSchema.safeParse({
+        documentType: "vocabulary_list",
+        hasMoreEntries: false,
+        entries: [
+          {
+            text: "x".repeat(101),
+            translationHint: null,
+            grammarHint: null,
+            needsReview: false,
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parsePastedVocabulary } from "./bulk-paste-parser";
+import { parsePastedVocabulary } from "../bulk-paste-parser";
 
 function ids() {
   let index = 0;

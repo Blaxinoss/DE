@@ -51,6 +51,19 @@ export const bulkDocumentTypeSchema = z.enum([
   "irrelevant",
 ]);
 
+export const geminiBulkExtractionSchema = z.object({
+  documentType: bulkDocumentTypeSchema,
+  hasMoreEntries: z.boolean(),
+  entries: z.array(
+    z.object({
+      text: z.string(),
+      translationHint: z.string().nullable(),
+      grammarHint: z.string().nullable(),
+      needsReview: z.boolean(),
+    }),
+  ),
+});
+
 export const bulkExtractionResponseSchema = z.object({
   documentType: bulkDocumentTypeSchema,
   hasMoreEntries: z.boolean(),

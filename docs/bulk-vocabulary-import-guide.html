@@ -473,7 +473,8 @@
           </ol>
           <p>
             المكوّن الذي يدير الرحلة هو
-            <a href="../features/vocabulary/bulk-import/bulk-import-dialog.tsx"
+            <a
+              href="../features/vocabulary/bulk-import/components/bulk-import-dialog.tsx"
               ><code>BulkImportDialog</code></a
             >. زر فتحه موجود في
             <a href="../app/vocabulary/page.tsx"><code>app/vocabulary/page.tsx</code></a
@@ -593,6 +594,12 @@
             المدرجة صراحة ويضع <code>needsReview</code> عند الشك في القراءة. الملف نفسه
             يُعامل كمحتوى غير موثوق، وتعليماته لا تُنفذ. الـ API قد يعيد محاولة واحدة
             عند أخطاء خدمة مؤقتة، على عكس توليد دفعات الكلمات.
+          </p>
+          <p>
+            استخراج الملف يرسل <code>geminiBulkExtractionSchema</code> الأخف إلى Gemini،
+            ثم يفحص الرد محليًا بـ <code>bulkExtractionResponseSchema</code> التي تفرض
+            حدود الأطوال وعدد المدخلات. تخفيف القيود عند المزود لا يخفف شروط القبول في
+            التطبيق.
           </p>
           <div class="note warn">
             <b>حدود حالية:</b> الملف حتى 4 MB، وPDF حتى 3 صفحات، والقائمة حتى 200 مدخل.
@@ -777,7 +784,8 @@
                 <tr>
                   <td><code>BulkImportDialog</code> ★</td>
                   <td>
-                    <a href="../features/vocabulary/bulk-import/bulk-import-dialog.tsx"
+                    <a
+                      href="../features/vocabulary/bulk-import/components/bulk-import-dialog.tsx"
                       >dialog</a
                     >
                   </td>
@@ -1103,13 +1111,15 @@ SQL score = 1.00 → يضاف ويُعرض للمستخدم</code></pre>
           </ul>
           <p>
             الاختبارات الأقرب لهذه القرارات:
-            <a href="../features/vocabulary/bulk-import/bulk-generated-response.test.ts"
+            <a
+              href="../features/vocabulary/bulk-import/test/bulk-generated-response.test.ts"
               ><code>bulk-generated-response.test.ts</code></a
             >،
-            <a href="../features/vocabulary/bulk-import/bulk-generation-prompt.test.ts"
+            <a
+              href="../features/vocabulary/bulk-import/test/bulk-generation-prompt.test.ts"
               ><code>bulk-generation-prompt.test.ts</code></a
             >،
-            <a href="../features/vocabulary/bulk-import/bulk-import-schema.test.ts"
+            <a href="../features/vocabulary/bulk-import/test/bulk-import-schema.test.ts"
               ><code>bulk-import-schema.test.ts</code></a
             >.
           </p>

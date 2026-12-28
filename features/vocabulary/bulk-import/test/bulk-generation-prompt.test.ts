@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { buildBulkGenerationPrompt } from "./bulk-generation-prompt";
-import { bulkGenerationBatchSchema } from "./bulk-import-schema";
+import { buildBulkGenerationPrompt } from "../bulk-generation-prompt";
+import { bulkGenerationBatchSchema } from "../bulk-import-schema";
 
 const entries = [
   {

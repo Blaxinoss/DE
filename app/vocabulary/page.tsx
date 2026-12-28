@@ -34,7 +34,7 @@ import {
 import { PronunciationButton } from "@/features/tts/components/pronunciation-button";
 import { toast } from "sonner";
 import { WordFamilyDialog } from "@/features/word-tree/components/word-family-dialog";
-import { BulkImportDialog } from "@/features/vocabulary/bulk-import/bulk-import-dialog";
+import { BulkImportDialog } from "@/features/vocabulary/bulk-import/components/bulk-import-dialog";
 
 export default function VocabularyPage() {
   const { language, words, loading, createWords, updateWord, deleteWord } =

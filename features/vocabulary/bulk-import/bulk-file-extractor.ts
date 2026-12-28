@@ -7,6 +7,7 @@ import { geminiModel, getGeminiClient } from "@/lib/ai/gemini-client";
 import { toGeminiJsonSchema } from "@/lib/ai/json-schema";
 import {
   bulkExtractionResponseSchema,
+  geminiBulkExtractionSchema,
   type BulkExtractionResponse,
 } from "./bulk-import-schema";
 import type { ValidatedBulkFile } from "./bulk-file-validation";
@@ -51,7 +52,7 @@ async function extract(
     ],
     config: {
       responseMimeType: "application/json",
-      responseJsonSchema: toGeminiJsonSchema(bulkExtractionResponseSchema),
+      responseJsonSchema: toGeminiJsonSchema(geminiBulkExtractionSchema),
       httpOptions: { timeout: 45_000 },
     },
   });

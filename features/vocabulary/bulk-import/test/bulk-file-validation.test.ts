@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { countPdfPages, detectBulkFileType } from "./bulk-file-validation";
+import { countPdfPages, detectBulkFileType } from "../bulk-file-validation";
 
 describe("bulk file validation", () => {
   test("detects supported formats from their signatures", () => {
