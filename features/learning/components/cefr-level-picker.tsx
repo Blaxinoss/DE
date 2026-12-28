@@ -5,12 +5,12 @@ import { cefrLevels } from "@/features/learning/types";
 import type { CEFRLevel } from "@/features/learning/types";
 
 const levelDescriptions: Record<CEFRLevel, string> = {
-  A1: "كلمات وعبارات يومية بسيطة",
-  A2: "مواقف الحياة اليومية المعتادة",
-  B1: "محادثة مستقلة في موضوعات مألوفة",
-  B2: "تعبير طبيعي ومفصل",
-  C1: "لغة متقدمة ودقيقة",
-  C2: "تعبير مرن قريب من المتحدث الأصلي",
+  A1: "Simple everyday words and phrases",
+  A2: "Familiar everyday situations",
+  B1: "Independent conversations on familiar topics",
+  B2: "Natural, detailed expression",
+  C1: "Advanced, precise language",
+  C2: "Flexible, near-native expression",
 };
 
 export function CefrLevelPicker({
@@ -25,7 +25,7 @@ export function CefrLevelPicker({
   return (
     <fieldset disabled={disabled}>
       <legend className="text-sm font-black text-[var(--ink)]">
-        اختر مستواك الحالي
+        Choose your current level
       </legend>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {cefrLevels.map((level) => {
@@ -53,11 +53,7 @@ export function CefrLevelPicker({
                   </span>
                 )}
               </span>
-              <span
-                className="mt-1 block text-right text-xs leading-5 text-[var(--muted)]"
-                dir="rtl"
-                lang="ar"
-              >
+              <span className="mt-1 block text-left text-xs leading-5 text-[var(--muted)]">
                 {levelDescriptions[level]}
               </span>
             </button>

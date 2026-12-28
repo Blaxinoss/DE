@@ -29,31 +29,31 @@ import { VoiceSessionRatingDialog } from "./voice-session-rating-dialog";
 const statusCopy: Record<VoiceConnectionStatus, { label: string; detail: string }> = {
   idle: {
     label: "Ready when you are",
-    detail: "الميكروفون سيظل مغلقًا حتى تضغط Talk now.",
+    detail: "Your microphone stays off until you select Talk now.",
   },
   requesting_permission: {
     label: "Waiting for microphone",
-    detail: "اسمح للمتصفح باستخدام الميكروفون حتى تبدأ المحادثة.",
+    detail: "Allow microphone access in your browser to start the conversation.",
   },
   connecting: {
     label: "Connecting your tutor",
-    detail: "جارٍ تجهيز محادثة صوتية خاصة ومباشرة.",
+    detail: "Setting up your private live voice conversation.",
   },
   active: {
     label: "Conversation live",
-    detail: "تحدث بشكل طبيعي، ويمكنك مقاطعة المدرّب في أي وقت.",
+    detail: "Speak naturally. You can interrupt the tutor at any time.",
   },
   ending: {
     label: "Saving your session",
-    detail: "جارٍ حفظ مدة الجلسة ونص المحادثة.",
+    detail: "Saving the session duration and transcript.",
   },
   ended: {
     label: "Session complete",
-    detail: "تم حفظ جلسة التدريب.",
+    detail: "Your practice session was saved.",
   },
   error: {
     label: "Could not connect",
-    detail: "لا يتم تسجيل شيء الآن. راجع الرسالة التالية وحاول مرة أخرى.",
+    detail: "Nothing is being recorded. Check the message below and try again.",
   },
 };
 
@@ -93,8 +93,8 @@ export function VoiceSessionScreen({
     setCheckingLevel(false);
 
     if (!result.ok) {
-      toast.error("تعذر التحقق من مستواك", {
-        description: "حاول مرة أخرى قبل بدء المحادثة.",
+      toast.error("Could not check your level", {
+        description: "Try again before starting the conversation.",
       });
       return;
     }
@@ -155,8 +155,7 @@ export function VoiceSessionScreen({
                 </p>
                 <p
                   className="mt-1 max-w-xl text-sm leading-6 text-[var(--muted)]"
-                  dir="rtl"
-                  lang="ar"
+                  lang="en"
                 >
                   {copy.detail}
                 </p>

@@ -26,26 +26,26 @@ const options: {
 }[] = [
   {
     result: "instant",
-    label: "فورًا",
-    detail: "تذكرتها مباشرة",
+    label: "Instantly",
+    detail: "I recalled it right away",
     style: "border-[#396e61] hover:bg-[#17352f]",
   },
   {
     result: "slow",
-    label: "ببطء",
-    detail: "احتجت بعض الوقت",
+    label: "Slowly",
+    detail: "It took some time",
     style: "border-[var(--blue-line)] hover:bg-[var(--blue-soft)]",
   },
   {
     result: "hint",
-    label: "تلميح",
-    detail: "احتجت مساعدة",
+    label: "With a hint",
+    detail: "I needed help",
     style: "border-[#755f32] hover:bg-[#30291b]",
   },
   {
     result: "wrong",
-    label: "لم أتذكر",
-    detail: "لم أصل للإجابة",
+    label: "Couldn't recall",
+    detail: "I couldn't find the answer",
     style: "border-[#70464d] hover:bg-[var(--danger-soft)]",
   },
 ];
@@ -101,13 +101,13 @@ export default function ReviewPage() {
       setRevealed(false);
       setIndex((prev) => prev + 1);
       if (index === sessionQueue.length - 1) {
-        toast.success("اكتملت المراجعة", {
-          description: "تم حفظ تقدمك وموعد المراجعة القادمة.",
+        toast.success("Review complete", {
+          description: "Your progress and next review time were saved.",
         });
       }
     } catch (error) {
-      toast.error("تعذر حفظ المراجعة", {
-        description: "حاول مرة أخرى. لن يتم احتساب الإجابة قبل حفظها.",
+      toast.error("Could not save your review", {
+        description: "Try again. Your answer won't count until it is saved.",
       });
     } finally {
       setBusy(false);
@@ -127,12 +127,12 @@ export default function ReviewPage() {
               ? "Review complete"
               : backIn
                 ? `Nothing due now — next review in ${backIn}`
-                : "لا توجد كلمات مستحقة الآن"
+                : "No words due right now"
           }
           text={
             sessionDone
               ? `You reviewed ${sessionDone} ${sessionDone === 1 ? "word" : "words"}. Come back when the next words are due.`
-              : "أنهيت الكلمات المستحقة حاليًا. قد تجد تدريبًا جاهزًا في Activate."
+              : "You're caught up for now. You may have an exercise ready in Activate."
           }
           action={
             <Link
@@ -162,7 +162,7 @@ export default function ReviewPage() {
           <article className="surface min-h-107.5 overflow-hidden">
             <div className="border-b border-(--line) bg-(--panel-soft) px-6 py-4 sm:px-9">
               <span className="text-sm font-extrabold text-(--muted)">
-                العربية ← {details.arabicName}
+                Arabic → {details.name}
               </span>
             </div>
             <div className="flex min-h-87.5 flex-col items-center justify-center p-7 text-center sm:p-10">
@@ -170,7 +170,11 @@ export default function ReviewPage() {
                 <StateBadge state={current.state} />
                 <TargetBadge target={current.target} />
               </div>
-              <p className="mt-7 text-sm font-bold text-(--muted)">
+              <p
+                className="mt-7 text-sm font-bold text-(--muted)"
+                dir="rtl"
+                lang="ar"
+              >
                 كيف تقول هذا المعنى بـ{details.arabicName}؟
               </p>
               <h2
@@ -223,7 +227,7 @@ export default function ReviewPage() {
                     )}
                   </div>
                   <p className="mb-3 mt-7 text-sm font-bold text-(--muted)">
-                    قيّم مدى سهولة تذكّرك للإجابة بصدق:
+                    How easily did you recall the answer?
                   </p>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {options.map((option) => (
@@ -231,9 +235,7 @@ export default function ReviewPage() {
                         key={option.result}
                         disabled={busy}
                         onClick={() => void grade(option.result)}
-                        className={`min-h-20 rounded-xl border bg-(--panel-soft) p-3 text-right transition ${option.style}`}
-                        dir="rtl"
-                        lang="ar"
+                        className={`min-h-20 rounded-xl border bg-(--panel-soft) p-3 text-left transition ${option.style}`}
                       >
                         <span className="block text-sm font-black text-(--ink)">
                           {option.label}

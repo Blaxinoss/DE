@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -40,6 +40,7 @@ type Step = "source" | "review" | "resolve";
 type SourceMode = "paste" | "file";
 type EditableEntry = BulkImportEntry & { selected: boolean };
 const EXACT_CANDIDATE_SCORE = 0.98;
+const VISIBLE_MATCHES_INCREMENT = 20;
 
 function chunks<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
@@ -75,7 +76,79 @@ function StepPill({
   );
 }
 
-function SenseOption({
+const ReviewEntryRow = memo(function ReviewEntryRow({
+  entry,
+  index,
+  language,
+  onChange,
+  onRemove,
+}: {
+  entry: EditableEntry;
+  index: number;
+  language: LearningLanguage;
+  onChange(inputId: string, changes: Partial<EditableEntry>): void;
+  onRemove(inputId: string): void;
+}) {
+  return (
+    <div
+      className={`grid gap-3 rounded-2xl border p-3 sm:grid-cols-[36px_1fr_1fr_42px] ${entry.needsReview ? "border-[#6a5731] bg-[#2d271a]/45" : "border-[var(--line)] bg-[var(--panel-muted)]"}`}
+    >
+      <button
+        type="button"
+        onClick={() => onChange(entry.inputId, { selected: !entry.selected })}
+        className={`mt-1 grid size-7 place-items-center rounded-lg border ${entry.selected ? "border-[var(--lime)] bg-[var(--lime)] text-[#14200e]" : "border-[var(--line)] text-transparent"}`}
+        aria-label={`${entry.selected ? "Deselect" : "Select"} entry ${index + 1}`}
+      >
+        <Check size={16} />
+      </button>
+      <label>
+        <span className="label">{languageDetails[language].name}</span>
+        <input
+          className="field"
+          value={entry.text}
+          lang={language}
+          onChange={(event) => onChange(entry.inputId, { text: event.target.value })}
+        />
+      </label>
+      <label>
+        <span className="label">
+          Arabic hint <span className="font-normal text-[var(--muted)]">optional</span>
+        </span>
+        <input
+          className="field"
+          dir="rtl"
+          lang="ar"
+          value={entry.translationHint ?? ""}
+          onChange={(event) =>
+            onChange(entry.inputId, { translationHint: event.target.value || null })
+          }
+        />
+      </label>
+      <button
+        type="button"
+        className="icon-button mt-6 text-[var(--danger)]"
+        onClick={() => onRemove(entry.inputId)}
+        aria-label="Remove entry"
+      >
+        <Trash2 size={17} />
+      </button>
+      {(entry.grammarHint || entry.needsReview) && (
+        <div className="sm:col-start-2 sm:col-span-2 flex flex-wrap gap-2 text-xs">
+          {entry.grammarHint && (
+            <span className="chip">Grammar: {entry.grammarHint}</span>
+          )}
+          {entry.needsReview && (
+            <span className="rounded-full bg-[#5a4d32] px-2.5 py-1 font-bold text-[var(--amber)]">
+              Needs review
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});
+
+const SenseOption = memo(function SenseOption({
   suggestion,
   language,
   selected,
@@ -86,13 +159,15 @@ function SenseOption({
   language: LearningLanguage;
   selected: boolean;
   alreadyAdded: boolean;
-  onToggle(): void;
+  onToggle(id: string): void;
 }) {
   return (
     <button
       type="button"
       disabled={alreadyAdded || suggestion.id === null}
-      onClick={onToggle}
+      onClick={() => {
+        if (suggestion.id) onToggle(suggestion.id);
+      }}
       className={`w-full rounded-xl border p-3 text-left transition ${
         alreadyAdded
           ? "border-[var(--line)] bg-[var(--panel-muted)] opacity-55"
@@ -140,7 +215,7 @@ function SenseOption({
       </div>
     </button>
   );
-}
+});
 
 export function BulkImportDialog({
   language,
@@ -153,7 +228,6 @@ export function BulkImportDialog({
   onSave(drafts: VocabularyDraft[]): Promise<unknown>;
   onClose(): void;
 }) {
-  const details = languageDetails[language];
   const [step, setStep] = useState<Step>("source");
   const [sourceMode, setSourceMode] = useState<SourceMode>("paste");
   const [pastedText, setPastedText] = useState("");
@@ -168,19 +242,56 @@ export function BulkImportDialog({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
+  const [visibleMatchCount, setVisibleMatchCount] = useState(VISIBLE_MATCHES_INCREMENT);
 
-  const selectedEntries = entries.filter((entry) => entry.selected);
+  const selectedEntries = useMemo(
+    () => entries.filter((entry) => entry.selected),
+    [entries],
+  );
+  const selectedEntriesById = useMemo(
+    () => new Map(selectedEntries.map((entry) => [entry.inputId, entry])),
+    [selectedEntries],
+  );
+  const visibleMatches = matches.slice(0, visibleMatchCount);
   const allSuggestions = useMemo(
     () =>
       matches.flatMap((match) => [...match.suggestions, ...match.generatedSuggestions]),
     [matches],
   );
-  const selectedSuggestions = allSuggestions.filter(
-    (suggestion): suggestion is WordSuggestion & { id: string } =>
-      suggestion.id !== null &&
-      selectedSenseIds.has(suggestion.id) &&
-      !existingLexiconIds.has(suggestion.id),
+  const selectedSuggestions = useMemo(
+    () =>
+      allSuggestions.filter(
+        (suggestion): suggestion is WordSuggestion & { id: string } =>
+          suggestion.id !== null &&
+          selectedSenseIds.has(suggestion.id) &&
+          !existingLexiconIds.has(suggestion.id),
+      ),
+    [allSuggestions, selectedSenseIds, existingLexiconIds],
   );
+
+  const updateEntry = useCallback(
+    (inputId: string, changes: Partial<EditableEntry>) => {
+      setEntries((current) =>
+        current.map((item) =>
+          item.inputId === inputId ? { ...item, ...changes } : item,
+        ),
+      );
+    },
+    [],
+  );
+
+  const removeEntry = useCallback((inputId: string) => {
+    setEntries((current) => current.filter((item) => item.inputId !== inputId));
+  }, []);
+
+  const toggleSense = useCallback((id: string) => {
+    setSelectedSenseIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   function loadEntries(next: BulkImportEntry[], more = false) {
     setEntries(next.map((entry) => ({ ...entry, selected: true })));
@@ -276,6 +387,7 @@ export function BulkImportDialog({
       );
       setSelectedSenseIds(new Set());
       setGeneratedIds(new Set());
+      setVisibleMatchCount(VISIBLE_MATCHES_INCREMENT);
       setStep("resolve");
     } catch (error) {
       setMessage(errorText(error));
@@ -308,11 +420,12 @@ export function BulkImportDialog({
         if (!result.ok) throw new Error(result.error);
         failedCount += result.failedInputIds.length;
 
+        const generatedByInput = new Map(
+          result.results.map((item) => [item.inputId, item]),
+        );
         setMatches((current) =>
           current.map((match) => {
-            const generated = result.results.find(
-              (item) => item.inputId === match.inputId,
-            );
+            const generated = generatedByInput.get(match.inputId);
             if (!generated) return match;
             return {
               ...match,
@@ -384,7 +497,7 @@ export function BulkImportDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end bg-[#02060c]/80 backdrop-blur-md sm:items-center sm:justify-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end bg-[#02060c]/90 sm:items-center sm:justify-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Import vocabulary"
@@ -534,94 +647,14 @@ export function BulkImportDialog({
               )}
               <div className="space-y-2">
                 {entries.map((entry, index) => (
-                  <div
+                  <ReviewEntryRow
                     key={entry.inputId}
-                    className={`grid gap-3 rounded-2xl border p-3 sm:grid-cols-[36px_1fr_1fr_42px] ${entry.needsReview ? "border-[#6a5731] bg-[#2d271a]/45" : "border-[var(--line)] bg-[var(--panel-muted)]"}`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEntries((current) =>
-                          current.map((item) =>
-                            item.inputId === entry.inputId
-                              ? { ...item, selected: !item.selected }
-                              : item,
-                          ),
-                        )
-                      }
-                      className={`mt-1 grid size-7 place-items-center rounded-lg border ${entry.selected ? "border-[var(--lime)] bg-[var(--lime)] text-[#14200e]" : "border-[var(--line)] text-transparent"}`}
-                      aria-label={`${entry.selected ? "Deselect" : "Select"} entry ${index + 1}`}
-                    >
-                      <Check size={16} />
-                    </button>
-                    <label>
-                      <span className="label">{details.name}</span>
-                      <input
-                        className="field"
-                        value={entry.text}
-                        lang={language}
-                        onChange={(event) =>
-                          setEntries((current) =>
-                            current.map((item) =>
-                              item.inputId === entry.inputId
-                                ? { ...item, text: event.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <label>
-                      <span className="label">
-                        Arabic hint{" "}
-                        <span className="font-normal text-[var(--muted)]">
-                          optional
-                        </span>
-                      </span>
-                      <input
-                        className="field"
-                        dir="rtl"
-                        lang="ar"
-                        value={entry.translationHint ?? ""}
-                        onChange={(event) =>
-                          setEntries((current) =>
-                            current.map((item) =>
-                              item.inputId === entry.inputId
-                                ? {
-                                    ...item,
-                                    translationHint: event.target.value || null,
-                                  }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="icon-button mt-6 text-[var(--danger)]"
-                      onClick={() =>
-                        setEntries((current) =>
-                          current.filter((item) => item.inputId !== entry.inputId),
-                        )
-                      }
-                      aria-label="Remove entry"
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                    {(entry.grammarHint || entry.needsReview) && (
-                      <div className="sm:col-start-2 sm:col-span-2 flex flex-wrap gap-2 text-xs">
-                        {entry.grammarHint && (
-                          <span className="chip">Grammar: {entry.grammarHint}</span>
-                        )}
-                        {entry.needsReview && (
-                          <span className="rounded-full bg-[#5a4d32] px-2.5 py-1 font-bold text-[var(--amber)]">
-                            Needs review
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                    entry={entry}
+                    index={index}
+                    language={language}
+                    onChange={updateEntry}
+                    onRemove={removeEntry}
+                  />
                 ))}
               </div>
             </div>
@@ -631,7 +664,7 @@ export function BulkImportDialog({
             <div className="space-y-5">
               <div className="rounded-2xl border border-[var(--blue-line)] bg-[var(--blue-soft)] p-4">
                 <p className="font-black text-[var(--ink)]">
-                  اختار المعنى المناسب بنفسك
+                  Choose the meaning that fits
                 </p>
                 <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
                   Exact and fuzzy results are suggestions only. Fuzzy matches are never
@@ -639,10 +672,8 @@ export function BulkImportDialog({
                   senses fits.
                 </p>
               </div>
-              {matches.map((match) => {
-                const source = selectedEntries.find(
-                  (entry) => entry.inputId === match.inputId,
-                );
+              {visibleMatches.map((match) => {
+                const source = selectedEntriesById.get(match.inputId);
                 const wantsGeneration = generationIds.has(match.inputId);
                 const wasGenerated = generatedIds.has(match.inputId);
                 const hasExact = match.suggestions.some(
@@ -749,15 +780,7 @@ export function BulkImportDialog({
                                 language={language}
                                 selected={id ? selectedSenseIds.has(id) : false}
                                 alreadyAdded={id ? existingLexiconIds.has(id) : false}
-                                onToggle={() => {
-                                  if (!id) return;
-                                  setSelectedSenseIds((current) => {
-                                    const next = new Set(current);
-                                    if (next.has(id)) next.delete(id);
-                                    else next.add(id);
-                                    return next;
-                                  });
-                                }}
+                                onToggle={toggleSense}
                               />
                             </div>
                           );
@@ -767,6 +790,22 @@ export function BulkImportDialog({
                   </article>
                 );
               })}
+              {visibleMatchCount < matches.length && (
+                <button
+                  type="button"
+                  className="btn-secondary mx-auto flex"
+                  onClick={() =>
+                    setVisibleMatchCount((count) => count + VISIBLE_MATCHES_INCREMENT)
+                  }
+                >
+                  Show next{" "}
+                  {Math.min(
+                    VISIBLE_MATCHES_INCREMENT,
+                    matches.length - visibleMatchCount,
+                  )}{" "}
+                  of {matches.length}
+                </button>
+              )}
             </div>
           )}
 

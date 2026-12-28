@@ -9,27 +9,27 @@ import { ActivationResult, LearningLanguage } from "@/features/learning/types";
 import { AnswerComparison } from "./answer-comparison";
 
 const resultLabels: Record<ActivationResult, string> = {
-  easy: "استخدام قوي",
-  effort: "جيد مع ملاحظات",
-  needed_help: "يحتاج تدريبًا",
-  could_not_use: "لم يظهر في الإجابة",
+  easy: "Strong use",
+  effort: "Good, with notes",
+  needed_help: "Needs practice",
+  could_not_use: "Not used in the answer",
 };
 
 const scoreLabels = {
-  Grammar: "القواعد",
-  Naturalness: "طبيعية التعبير",
-  Meaning: "المعنى",
+  Grammar: "Grammar",
+  Naturalness: "Naturalness",
+  Meaning: "Meaning",
 } as const;
 
 const errorTypeLabels: Record<string, string> = {
-  grammar: "القواعد",
-  meaning: "المعنى",
-  word_choice: "اختيار الكلمة",
-  word_order: "ترتيب الكلمات",
-  collocation: "التركيب اللغوي",
-  naturalness: "طبيعية التعبير",
-  spelling: "التهجئة",
-  other: "ملاحظة أخرى",
+  grammar: "Grammar",
+  meaning: "Meaning",
+  word_choice: "Word choice",
+  word_order: "Word order",
+  collocation: "Collocation",
+  naturalness: "Naturalness",
+  spelling: "Spelling",
+  other: "Other note",
 };
 
 const resultStyles: Record<ActivationResult, string> = {
@@ -59,13 +59,7 @@ function Score({ label, value }: { label: keyof typeof scoreStyles; value: numbe
   return (
     <div className={`rounded-xl border bg-[var(--panel-muted)] p-3 ${tone.border}`}>
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span
-          className="font-bold text-[var(--muted)]"
-          dir="rtl"
-          lang="ar"
-        >
-          {scoreLabels[label]}
-        </span>
+        <span className="font-bold text-[var(--muted)]">{scoreLabels[label]}</span>
         <span className="font-black text-[var(--ink)]">{value}/10</span>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--line)]">
@@ -115,7 +109,9 @@ function AttemptFeedback({
               />
             )}
             <h2 className="text-xl font-black text-[var(--ink)]">
-              {attempt.sentence.correct ? "إجابتك صحيحة" : "إجابتك تحتاج تصحيحًا"}
+              {attempt.sentence.correct
+                ? "Your answer is correct"
+                : "Your answer needs correction"}
             </h2>
           </div>
         </div>
@@ -152,7 +148,7 @@ function AttemptFeedback({
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="surface-muted p-4 sm:p-5">
-          <p className="eyebrow">الكلمات المطلوبة</p>
+          <p className="eyebrow">Target words</p>
           <div className="mt-4 space-y-4">
             {attempt.targetWords.map((word) => {
               const result = toActivationResult(word);
@@ -192,23 +188,23 @@ function AttemptFeedback({
                   )}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <BooleanBadge
-                      label="استخدمتها"
+                      label="Used"
                       value={word.used}
                     />
                     <BooleanBadge
-                      label="المعنى"
+                      label="Meaning"
                       value={word.meaningCorrect}
                     />
                     <BooleanBadge
-                      label="القواعد"
+                      label="Grammar"
                       value={word.grammarCorrect}
                     />
                     <BooleanBadge
-                      label="طبيعي"
+                      label="Natural"
                       value={word.naturalUsage}
                     />
                     <BooleanBadge
-                      label="التركيب"
+                      label="Collocation"
                       value={word.collocationCorrect}
                     />
                   </div>
@@ -219,7 +215,7 @@ function AttemptFeedback({
         </div>
 
         <div className="surface-muted p-4 sm:p-5">
-          <p className="eyebrow">التصحيحات</p>
+          <p className="eyebrow">Corrections</p>
           {attempt.errors.length ? (
             <div className="mt-4 space-y-3">
               {attempt.errors.map((error, errorIndex) => (
@@ -238,7 +234,7 @@ function AttemptFeedback({
                           : "border-[#66542e] bg-[#30291b] text-[#f4d784]"
                       }`}
                     >
-                      {error.severity === "major" ? "مهم" : "بسيط"}
+                      {error.severity === "major" ? "Important" : "Minor"}
                     </span>
                   </div>
                   <p
@@ -263,7 +259,7 @@ function AttemptFeedback({
             </div>
           ) : (
             <div className="mt-4 rounded-xl border border-[#285149] bg-[#173b37] p-4 text-[#9be5d3]">
-              لم يتم العثور على أخطاء محددة.
+              No specific errors were found.
             </div>
           )}
         </div>
@@ -296,15 +292,15 @@ export function ActivationFeedback({
     <div className="space-y-5">
       <div className="surface flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <p className="eyebrow">اكتمل تقييم المجموعة</p>
+          <p className="eyebrow">Batch evaluation complete</p>
           <h2 className="mt-2 text-2xl font-black text-[var(--ink)]">
             {evaluation.attempts.length} exercise
             {evaluation.attempts.length === 1 ? "" : "s"} evaluated
           </h2>
           <p className="mt-2 text-sm text-[var(--muted)]">
             {allCorrect
-              ? "كل الإجابات اجتازت التقييم."
-              : "راجع التصحيحات التالية قبل المتابعة."}
+              ? "All answers passed the evaluation."
+              : "Review the corrections below before continuing."}
           </p>
         </div>
         <span
@@ -312,7 +308,7 @@ export function ActivationFeedback({
             allCorrect ? "bg-[#173b37] text-[#81d7c2]" : "bg-[#3b3320] text-[#f4d784]"
           }`}
         >
-          {allCorrect ? "كله تمام" : "توجد تصحيحات"}
+          {allCorrect ? "All good" : "Corrections available"}
         </span>
       </div>
 

@@ -2,12 +2,12 @@ import { CheckCircle2, LoaderCircle, Sparkles, Target } from "lucide-react";
 import type { VoiceSessionReview as Review } from "../types";
 
 const categoryLabels: Record<Review["corrections"][number]["category"], string> = {
-  grammar: "القواعد",
-  meaning: "المعنى",
-  word_choice: "اختيار الكلمة",
-  word_order: "ترتيب الكلمات",
-  collocation: "التركيب اللغوي",
-  naturalness: "طبيعية التعبير",
+  grammar: "Grammar",
+  meaning: "Meaning",
+  word_choice: "Word choice",
+  word_order: "Word order",
+  collocation: "Collocation",
+  naturalness: "Naturalness",
 };
 
 export function VoiceSessionReview({
@@ -29,9 +29,9 @@ export function VoiceSessionReview({
           size={22}
         />
         <div>
-          <p className="font-black">جارٍ تجهيز مراجعة المحادثة</p>
+          <p className="font-black">Preparing your conversation review</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            نراجع المحادثة لاستخراج أهم نقاط القوة والتصحيحات المفيدة.
+            We're identifying useful strengths and corrections from your conversation.
           </p>
         </div>
       </section>
@@ -41,7 +41,7 @@ export function VoiceSessionReview({
   if (error) {
     return (
       <section className="surface border-[#70464d] p-5 xl:col-span-2 sm:p-6">
-        <p className="font-black text-[var(--danger)]">تعذر تجهيز المراجعة</p>
+        <p className="font-black text-[var(--danger)]">Could not prepare the review</p>
         <p className="mt-1 text-sm text-[var(--muted)]">{error}</p>
       </section>
     );
@@ -53,8 +53,8 @@ export function VoiceSessionReview({
     <section className="surface p-5 xl:col-span-2 sm:p-7">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow">مراجعة المحادثة</p>
-          <h2 className="mt-1 text-2xl font-black">أهم ما تستفيد منه</h2>
+          <p className="eyebrow">Conversation review</p>
+          <h2 className="mt-1 text-2xl font-black">What to take away</h2>
         </div>
         <Sparkles
           className="text-[var(--amber)]"
@@ -77,7 +77,7 @@ export function VoiceSessionReview({
               className="text-[var(--teal)]"
               size={19}
             />
-            نقاط القوة
+            Strengths
           </h3>
           <ul className="mt-3 grid gap-2">
             {review.strengths.map((strength) => (
@@ -96,7 +96,7 @@ export function VoiceSessionReview({
 
       {review.corrections.length > 0 && (
         <div className="mt-6">
-          <h3 className="font-black">تصحيحات مفيدة</h3>
+          <h3 className="font-black">Useful corrections</h3>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
             {review.corrections.map((correction, index) => (
               <article
@@ -109,7 +109,7 @@ export function VoiceSessionReview({
                   </span>
                   {correction.severity === "important" && (
                     <span className="rounded-full bg-[var(--danger-soft)] px-2 py-1 text-[10px] font-black uppercase tracking-[.1em] text-[var(--danger)]">
-                      مهم
+                      Important
                     </span>
                   )}
                 </div>
@@ -140,7 +140,7 @@ export function VoiceSessionReview({
                 className="text-[var(--lime)]"
                 size={19}
               />
-              راجع هذه النقاط
+              Points to review
             </h3>
             <ul
               className="mt-3 list-inside list-disc space-y-2 text-sm leading-7"
@@ -155,7 +155,7 @@ export function VoiceSessionReview({
         )}
 
         <div className="surface-muted p-4">
-          <h3 className="font-black">المحادثة القادمة</h3>
+          <h3 className="font-black">Next conversation</h3>
           <p
             className="mt-3 text-sm leading-7 text-[var(--ink-soft)]"
             dir="rtl"

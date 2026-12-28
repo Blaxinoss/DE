@@ -45,7 +45,7 @@ export function VoiceLevelDialog({
     startSaving(async () => {
       const result = await onSave(selectedLevel);
       if (!result.ok) {
-        setError("تعذر حفظ المستوى. حاول مرة أخرى.");
+        setError("Could not save your level. Please try again.");
         return;
       }
 
@@ -88,15 +88,11 @@ export function VoiceLevelDialog({
               id="voice-level-title"
               className="mt-1 text-2xl font-black tracking-[-.03em] text-[var(--ink)] sm:text-3xl"
             >
-              ما مستواك في {details.arabicName}؟
+              What's your level in {details.name}?
             </h2>
-            <p
-              className="mt-2 leading-7 text-[var(--muted)]"
-              dir="rtl"
-              lang="ar"
-            >
-              سيستخدم المدرّب هذا المستوى ليضبط المفردات وسرعة الحديث وطريقة الشرح بما
-              يناسبك.
+            <p className="mt-2 leading-7 text-[var(--muted)]">
+              Your tutor uses this level to adjust vocabulary, speaking pace, and
+              explanations for you.
             </p>
           </div>
         </div>

@@ -79,12 +79,12 @@ export default function ActivatePage() {
       setEvaluatedAttempts(attempts);
       setEvaluation(result);
       setWarning(actionResult.warning ?? null);
-      toast.success("تم تقييم التدريب", {
-        description: `تم تحديث ${evaluatedIds.length} من الكلمات المستهدفة.`,
+      toast.success("Exercises evaluated", {
+        description: `${evaluatedIds.length} target words were updated.`,
       });
     } catch (reason) {
-      toast.error("تعذر تقييم الإجابة", {
-        description: "إجابتك لم تُحفظ. حاول إرسالها مرة أخرى.",
+      toast.error("Could not evaluate your answer", {
+        description: "Your answer was not saved. Please submit it again.",
       });
     } finally {
       setBusy(false);
@@ -102,8 +102,8 @@ export default function ActivatePage() {
 
     setPendingAttempts(attempts);
     setText("");
-    toast.info("تم ضم التمرين لمجموعة التقييم", {
-      description: `${attempts.length}/${ACTIVATION_EXERCISES_PER_REQUEST} تمارين جاهزة للتقييم.`,
+    toast.info("Exercise added to the evaluation batch", {
+      description: `${attempts.length}/${ACTIVATION_EXERCISES_PER_REQUEST} exercises ready to evaluate.`,
     });
   };
 
@@ -305,7 +305,7 @@ export default function ActivatePage() {
             )}
 
             <p className="mt-3 text-center text-xs leading-5 text-[var(--muted)]">
-              لن تُحدّث مواعيد المراجعة إلا بعد اكتمال تقييم المجموعة بنجاح.
+              Review times update only after the batch is evaluated successfully.
             </p>
           </aside>
         </div>
