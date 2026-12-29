@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ChevronDown,
   ClipboardPaste,
   FileText,
   LoaderCircle,
@@ -168,12 +169,13 @@ const SenseOption = memo(function SenseOption({
       onClick={() => {
         if (suggestion.id) onToggle(suggestion.id);
       }}
-      className={`w-full rounded-xl border p-3 text-left transition ${
+      aria-pressed={selected}
+      className={`w-full rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--panel)] ${
         alreadyAdded
-          ? "border-[var(--line)] bg-[var(--panel-muted)] opacity-55"
+          ? "border-[#35465b] bg-[var(--panel-muted)]"
           : selected
             ? "border-[var(--lime)] bg-[var(--lime-soft)]"
-            : "border-[var(--line)] bg-[var(--panel-soft)] hover:border-[var(--blue-strong)]"
+            : "border-[#405573] bg-[var(--panel-soft)] hover:border-[var(--blue)]"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -181,7 +183,7 @@ const SenseOption = memo(function SenseOption({
           className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border ${
             selected
               ? "border-[var(--lime)] bg-[var(--lime)] text-[#13200d]"
-              : "border-[var(--line)] text-transparent"
+              : "border-[#7185a0] text-transparent"
           }`}
         >
           <Check size={14} />
@@ -197,7 +199,7 @@ const SenseOption = memo(function SenseOption({
             {alreadyAdded && <span className="chip">Already added</span>}
           </span>
           <span
-            className="mt-1 block font-bold text-[var(--ink-soft)]"
+            className="mt-1 block font-bold text-[var(--ink)]"
             dir="rtl"
             lang="ar"
           >
@@ -205,7 +207,7 @@ const SenseOption = memo(function SenseOption({
           </span>
           {suggestion.example && (
             <span
-              className="mt-2 block text-sm leading-6 text-[var(--muted)]"
+              className="mt-2 block text-sm leading-6 text-[var(--ink-soft)]"
               lang={language}
             >
               {suggestion.example}
@@ -243,6 +245,7 @@ export function BulkImportDialog({
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState("");
   const [visibleMatchCount, setVisibleMatchCount] = useState(VISIBLE_MATCHES_INCREMENT);
+  const [expandedMatchIds, setExpandedMatchIds] = useState<Set<string>>(new Set());
 
   const selectedEntries = useMemo(
     () => entries.filter((entry) => entry.selected),
@@ -388,6 +391,7 @@ export function BulkImportDialog({
       setSelectedSenseIds(new Set());
       setGeneratedIds(new Set());
       setVisibleMatchCount(VISIBLE_MATCHES_INCREMENT);
+      setExpandedMatchIds(new Set());
       setStep("resolve");
     } catch (error) {
       setMessage(errorText(error));
@@ -661,131 +665,247 @@ export function BulkImportDialog({
           )}
 
           {step === "resolve" && (
-            <div className="space-y-5">
-              <div className="rounded-2xl border border-[var(--blue-line)] bg-[var(--blue-soft)] p-4">
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-[#425d86] bg-[var(--blue-soft)] p-4">
                 <p className="font-black text-[var(--ink)]">
-                  Choose the meaning that fits
+                  Review each word's meanings
                 </p>
-                <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-                  Exact and fuzzy results are suggestions only. Fuzzy matches are never
-                  selected automatically. Mark “Generate” only when none of the existing
-                  senses fits.
+                <p className="mt-1 text-sm leading-6 text-[var(--ink-soft)]">
+                  Tap a word to see its meanings. Choose one or more that fit. Similar
+                  spellings are suggestions, not automatic matches.
                 </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold">
+                  <span className="rounded-lg border border-[#49617e] bg-[#152238] px-3 py-2 text-[var(--ink)]">
+                    {matches.length} words
+                  </span>
+                  <span className="rounded-lg border border-[#587849] bg-[#213320] px-3 py-2 text-[var(--lime)]">
+                    {selectedSuggestions.length} meanings selected
+                  </span>
+                  {generationIds.size > 0 && (
+                    <span className="rounded-lg border border-[#5b75a2] bg-[#203250] px-3 py-2 text-[#c7d5ff]">
+                      {generationIds.size} queued for generation
+                    </span>
+                  )}
+                </div>
               </div>
               {visibleMatches.map((match) => {
                 const source = selectedEntriesById.get(match.inputId);
                 const wantsGeneration = generationIds.has(match.inputId);
                 const wasGenerated = generatedIds.has(match.inputId);
-                const hasExact = match.suggestions.some(
+                const directSuggestions = match.suggestions.filter(
                   (suggestion) => (suggestion.score ?? 0) >= EXACT_CANDIDATE_SCORE,
                 );
-                const hasSimilar = match.suggestions.some(
+                const similarSuggestions = match.suggestions.filter(
                   (suggestion) => (suggestion.score ?? 0) < EXACT_CANDIDATE_SCORE,
                 );
+                const directCount =
+                  directSuggestions.length + match.generatedSuggestions.length;
+                const selectedCount = [
+                  ...match.suggestions,
+                  ...match.generatedSuggestions,
+                ].filter(
+                  (suggestion) => suggestion.id && selectedSenseIds.has(suggestion.id),
+                ).length;
+                const expanded = expandedMatchIds.has(match.inputId);
+                const panelId = `bulk-match-${match.inputId}`;
                 return (
                   <article
                     key={match.inputId}
-                    className="surface-muted overflow-hidden"
+                    className={`overflow-hidden rounded-2xl border bg-[var(--panel-muted)] ${
+                      expanded
+                        ? "border-[#7089b0]"
+                        : "border-[#3d506b] hover:border-[#6681a9]"
+                    }`}
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line)] p-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3
-                            className="text-lg font-black"
+                    <button
+                      type="button"
+                      className="group flex min-h-20 w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#1d2b3d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--blue)] sm:px-5"
+                      aria-expanded={expanded}
+                      aria-controls={panelId}
+                      onClick={() =>
+                        setExpandedMatchIds((current) => {
+                          const next = new Set(current);
+                          if (next.has(match.inputId)) next.delete(match.inputId);
+                          else next.add(match.inputId);
+                          return next;
+                        })
+                      }
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="text-base font-black text-[var(--ink)] sm:text-lg"
                             lang={language}
                           >
                             {match.query}
-                          </h3>
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-extrabold ${hasExact ? "bg-[var(--lime-soft)] text-[var(--lime)]" : hasSimilar ? "bg-[#2d271a] text-[var(--amber)]" : "bg-[var(--panel-soft)] text-[var(--muted)]"}`}
-                          >
-                            {hasExact
-                              ? hasSimilar
-                                ? "Exact + similar"
-                                : "Exact"
-                              : hasSimilar
-                                ? "Similar · check spelling"
-                                : wasGenerated
-                                  ? "Generated"
-                                  : "No match"}
                           </span>
-                        </div>
-                        {source?.translationHint && (
-                          <p
-                            className="mt-1 text-sm font-bold text-[var(--ink-soft)]"
-                            dir="rtl"
-                            lang="ar"
-                          >
-                            {source.translationHint}
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        disabled={busy || wasGenerated}
-                        onClick={() =>
-                          setGenerationIds((current) => {
-                            const next = new Set(current);
-                            if (next.has(match.inputId)) next.delete(match.inputId);
-                            else next.add(match.inputId);
-                            return next;
-                          })
-                        }
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-extrabold transition ${wantsGeneration ? "border-[var(--blue-strong)] bg-[var(--blue-soft)] text-[var(--blue)]" : "border-[var(--line)] bg-[var(--panel-soft)] text-[var(--muted)]"}`}
-                      >
-                        <Sparkles size={16} />
-                        {wasGenerated
-                          ? "Generated"
-                          : wantsGeneration
-                            ? "Will generate"
-                            : "Generate another sense"}
-                      </button>
-                    </div>
-                    <div className="space-y-4 p-4">
-                      {match.suggestions.length === 0 &&
-                        match.generatedSuggestions.length === 0 && (
-                          <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
-                            No shared dictionary candidate. Keep “Will generate”
-                            selected to create it with AI.
-                          </p>
-                        )}
-                      <div className="grid gap-3 lg:grid-cols-2">
-                        {[
-                          ...match.suggestions.map((sense) => ({
-                            sense,
-                            generated: false,
-                          })),
-                          ...match.generatedSuggestions.map((sense) => ({
-                            sense,
-                            generated: true,
-                          })),
-                        ].map(({ sense, generated }) => {
-                          const id = sense.id;
-                          return (
-                            <div
-                              key={`${generated ? "generated" : "dictionary"}:${id ?? sense.senseKey}`}
-                              className="space-y-2"
+                          {directCount > 1 && (
+                            <span className="rounded-lg border border-[#a77b42] bg-[#35291e] px-2.5 py-1 text-xs font-extrabold text-[#ffe0a9]">
+                              {directCount} meanings · choose
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ink-soft)]">
+                          {source?.translationHint && (
+                            <span
+                              className="font-bold text-[var(--ink)]"
+                              dir="rtl"
+                              lang="ar"
                             >
-                              <span
-                                className={`block text-xs font-extrabold uppercase tracking-wider ${generated ? "text-[var(--blue)]" : (sense.score ?? 0) >= EXACT_CANDIDATE_SCORE ? "text-[var(--lime)]" : "text-[var(--amber)]"}`}
-                              >
-                                {generated
-                                  ? "AI generated"
-                                  : (sense.score ?? 0) >= EXACT_CANDIDATE_SCORE
-                                    ? "Exact match"
-                                    : `${Math.round((sense.score ?? 0) * 100)}% text match`}
-                              </span>
-                              <SenseOption
-                                suggestion={sense}
-                                language={language}
-                                selected={id ? selectedSenseIds.has(id) : false}
-                                alreadyAdded={id ? existingLexiconIds.has(id) : false}
-                                onToggle={toggleSense}
-                              />
+                              {source.translationHint}
+                            </span>
+                          )}
+                          <span>
+                            {directCount === 1
+                              ? "1 meaning to review"
+                              : directCount > 1
+                                ? "Select one or more meanings"
+                                : similarSuggestions.length > 0
+                                  ? "Similar spellings only"
+                                  : "No dictionary match"}
+                            {similarSuggestions.length > 0 &&
+                              directCount > 0 &&
+                              ` · ${similarSuggestions.length} similar`}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <span
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-extrabold ${
+                            selectedCount > 0
+                              ? "border-[#688f4e] bg-[#243720] text-[var(--lime)]"
+                              : wantsGeneration
+                                ? "border-[#5b75a2] bg-[#203250] text-[#c7d5ff]"
+                                : "border-[#926b3e] bg-[#33271e] text-[#ffe0a9]"
+                          }`}
+                        >
+                          {selectedCount > 0
+                            ? `${selectedCount} selected`
+                            : wantsGeneration
+                              ? "Will generate"
+                              : wasGenerated
+                                ? "Review generated"
+                                : "Needs choice"}
+                        </span>
+                        {selectedCount > 0 && wantsGeneration && (
+                          <span className="rounded-lg border border-[#5b75a2] bg-[#203250] px-2.5 py-1.5 text-xs font-extrabold text-[#c7d5ff]">
+                            + Generate
+                          </span>
+                        )}
+                        <span className="text-xs font-bold text-[var(--ink-soft)]">
+                          {expanded ? "Hide options" : "Show options"}
+                        </span>
+                        <ChevronDown
+                          size={20}
+                          aria-hidden="true"
+                          className={`text-[var(--ink-soft)] transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}
+                        />
+                      </span>
+                    </button>
+                    <div
+                      id={panelId}
+                      hidden={!expanded}
+                      className="space-y-5 border-t border-[#3d506b] bg-[#131f2d] p-4 sm:p-5"
+                    >
+                      {expanded && (
+                        <>
+                          {directSuggestions.length > 0 && (
+                            <div className="space-y-2">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-[var(--lime)]">
+                                Dictionary meanings · {directSuggestions.length}
+                              </p>
+                              {directSuggestions.map((sense) => (
+                                <SenseOption
+                                  key={sense.id ?? sense.senseKey}
+                                  suggestion={sense}
+                                  language={language}
+                                  selected={
+                                    sense.id ? selectedSenseIds.has(sense.id) : false
+                                  }
+                                  alreadyAdded={
+                                    sense.id ? existingLexiconIds.has(sense.id) : false
+                                  }
+                                  onToggle={toggleSense}
+                                />
+                              ))}
                             </div>
-                          );
-                        })}
-                      </div>
+                          )}
+                          {match.generatedSuggestions.length > 0 && (
+                            <div className="space-y-2">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-[#c7d5ff]">
+                                Generated meanings · {match.generatedSuggestions.length}
+                              </p>
+                              {match.generatedSuggestions.map((sense) => (
+                                <SenseOption
+                                  key={sense.id ?? sense.senseKey}
+                                  suggestion={sense}
+                                  language={language}
+                                  selected={
+                                    sense.id ? selectedSenseIds.has(sense.id) : false
+                                  }
+                                  alreadyAdded={
+                                    sense.id ? existingLexiconIds.has(sense.id) : false
+                                  }
+                                  onToggle={toggleSense}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          {similarSuggestions.length > 0 && (
+                            <div className="space-y-2">
+                              <p className="text-xs font-extrabold uppercase tracking-wider text-[#f0ca89]">
+                                Similar spellings · {similarSuggestions.length} · verify
+                                before choosing
+                              </p>
+                              {similarSuggestions.map((sense) => (
+                                <SenseOption
+                                  key={sense.id ?? sense.senseKey}
+                                  suggestion={sense}
+                                  language={language}
+                                  selected={
+                                    sense.id ? selectedSenseIds.has(sense.id) : false
+                                  }
+                                  alreadyAdded={
+                                    sense.id ? existingLexiconIds.has(sense.id) : false
+                                  }
+                                  onToggle={toggleSense}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          {directCount === 0 && similarSuggestions.length === 0 && (
+                            <p className="rounded-xl border border-[#5b7190] bg-[#1b2a3d] p-4 text-sm text-[var(--ink-soft)]">
+                              {wantsGeneration
+                                ? "No dictionary candidate. This word is queued for generation."
+                                : "No dictionary candidate. Generate it or leave it out of this import."}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            disabled={busy || wasGenerated}
+                            onClick={() =>
+                              setGenerationIds((current) => {
+                                const next = new Set(current);
+                                if (next.has(match.inputId)) next.delete(match.inputId);
+                                else next.add(match.inputId);
+                                return next;
+                              })
+                            }
+                            className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-extrabold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] ${
+                              wantsGeneration
+                                ? "border-[#829cf1] bg-[#263b60] text-[#e3ebff]"
+                                : "border-[#5b7190] bg-[var(--panel-soft)] text-[var(--ink)] hover:border-[var(--blue)]"
+                            }`}
+                          >
+                            <Sparkles size={16} />
+                            {wasGenerated
+                              ? "Generated"
+                              : wantsGeneration
+                                ? "Will generate · click to cancel"
+                                : "Generate another sense"}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </article>
                 );
